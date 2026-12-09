@@ -451,6 +451,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         #analysis-print-area .analysis-note { margin-top: 5px; padding: 5px 8px; border-radius: 8px; }
         #analysis-print-area .analysis-note-label { font-size: 9px; margin-bottom: 2px; }
         #analysis-print-area .analysis-note p { font-size: 10.5px; line-height: 1.5; }
+        #analysis-print-area .analysis-note-sec + .analysis-note-sec { margin-top: 6px; }
+        #analysis-print-area .analysis-note-sub { font-size: 8.5px; padding: 0 5px; margin-bottom: 1px; }
         #analysis-print-area .analysis-alert-badge { font-size: 9px; padding: 1px 6px; }
         #analysis-print-area .ap-untagged-block { border: 1px dashed #cbd5e1; border-radius: 8px; padding: 5px 8px; font-size: 10.5px; line-height: 1.5; color: #475569; break-inside: avoid; page-break-inside: avoid; }
         #analysis-print-area .ap-untagged-head { font-weight: 800; color: #64748b; }
@@ -763,6 +765,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         .analysis-note { margin-top: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 11px; }
         .analysis-note-label { display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: #0f766e; margin-bottom: 3px; }
         .analysis-note p { font-size: 12px; line-height: 1.8; color: #334155; }
+        .analysis-note-sec { display: block; }
+        .analysis-note-sec + .analysis-note-sec { margin-top: 10px; }
+        .analysis-note-sub { display: block; width: fit-content; max-width: 100%; font-size: 10px; font-weight: 800; color: #475569; background: #e2e8f0; border-radius: 4px; padding: 1px 7px; margin-bottom: 3px; }
         .analysis-alert-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; white-space: nowrap; }
         .analysis-alert-high { background: #e11d48; color: #fff; }
         .analysis-alert-mid { background: #f59e0b; color: #fff; }
@@ -2273,8 +2278,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             </button>
         </div>
 
-        <!-- 分析の分岐：自チーム分析 ／ 他チーム分析 -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-2 grid grid-cols-2 gap-2" role="tablist" aria-label="分析の対象">
+        <!-- 分析の分岐：自チーム分析 ／ 他チーム分析（選手特徴・カウント別打率・カウント別ストライク率・詳細データの画面を開いたときだけ表示する） -->
+        <div id="analysis-branch-tabs" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-2 grid-cols-2 gap-2" role="tablist" aria-label="分析の対象">
             <button type="button" id="btn-analysis-branch-own" onclick="switchScoreAnalysisBranch('own')" role="tab" aria-selected="true" class="flex items-center justify-center gap-2 px-3 py-3 rounded-lg text-sm font-extrabold transition bg-slate-800 text-white shadow-sm">
                 <span class="text-left leading-tight">自チーム分析</span>
             </button>
@@ -2305,7 +2310,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                             <i data-lucide="alert-triangle" class="w-6 h-6"></i>
                         </div>
                         <div>
-                            <h3 class="text-lg font-extrabold text-slate-900 group-hover:text-slate-700 transition">選手別警戒事項</h3>
+                            <h3 class="text-lg font-extrabold text-slate-900 group-hover:text-slate-700 transition">選手特徴</h3>
                             <p class="text-[13px] text-slate-600 mt-1 leading-relaxed">選手ごとに警戒タグと、その根拠となる分析を表示します</p>
                         </div>
                     </div>
@@ -2416,18 +2421,13 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             </div>
         </div>
 
-        <!-- 起用アドバイス（自チーム分析のみ） -->
+        <!-- 起用アドバイス（自チーム分析のみ・常時表示） -->
         <div id="analysis-advice-card" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
-                <div class="min-w-0">
-                    <h3 class="font-extrabold text-sm text-slate-900 flex items-center gap-2"><i data-lucide="clipboard-list" class="w-4 h-4 text-slate-600"></i>起用アドバイス</h3>
-                    <p class="text-[12px] text-slate-500 mt-0.5 leading-relaxed">通算の打撃指標から打順案を自動で組み立てます。</p>
-                </div>
-                <button type="button" id="btn-lineup-advice" onclick="toggleLineupAdvice()" class="shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-extrabold transition shadow-sm">
-                    <i data-lucide="list-ordered" class="w-4 h-4"></i>打順提案・起用アドバイス
-                </button>
+            <div class="px-4 py-3.5">
+                <h3 class="font-extrabold text-sm text-slate-900 flex items-center gap-2"><i data-lucide="clipboard-list" class="w-4 h-4 text-slate-600"></i>起用アドバイス</h3>
+                <p class="text-[12px] text-slate-500 mt-0.5 leading-relaxed">通算の打撃指標から打順案を自動で組み立てます。</p>
             </div>
-            <div id="analysis-lineup-advice" class="hidden border-t border-slate-100"></div>
+            <div id="analysis-lineup-advice" class="border-t border-slate-100"></div>
         </div>
 
         <!-- 分析の切り替え：バント・バスター ／ 盗塁 ／ 打球傾向 ／ 牽制 ／ 投手配球 ／ 打者アプローチ -->
@@ -2794,7 +2794,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                         <tbody id="analysis-pitcher-tbody" class="divide-y divide-slate-200 font-mono"></tbody>
                     </table>
                 </div>
-                <p class="px-4 py-2.5 text-[11px] text-slate-500 border-t border-slate-100">球種そのものは記録していないため、配球は投球結果（ボール／見逃し／空振り／ファウル）の内訳で表します。ストライクには見逃し・空振り・ファウルを含みます。打者有利＝ボール先行のカウント、投手有利＝ストライク先行のカウントです。ストライク率の判定は全体ストライク率が主軸です（70%＝目標、66%＝甲子園基準）。初球ストライク率は参考として併記します。</p>
+                <p class="px-4 py-2.5 text-[11px] text-slate-500 border-t border-slate-100">球種そのものは記録していないため、配球は投球結果（ボール／見逃し／空振り／ファウル）の内訳で表します。ストライクには見逃し・空振り・ファウルを含みます。打者有利＝ボール先行のカウント、投手有利＝ストライク先行のカウントです。ストライク率の判定は全体ストライク率が主軸です（70%＝目標、66%＝甲子園基準）。ストライク率のバーの目盛り（赤）は甲子園基準の66%です。初球ストライク率は参考として併記します。</p>
             </div>
 
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -22602,271 +22602,393 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             return tagged.concat(tagless);
         }
         // タグ1件ごとの解釈。自チーム選手向けには「課題／改善事項」、相手選手向けには
-        // 「長所・注意事項（oppPlus）／弱点・攻略方法（oppMinus）」へ振り分ける。
+        // 「長所（oppStrength）／注意事項（oppCaution）／弱点（oppWeakness）／
+        // 攻略方法（oppCounter）」の4欄へ振り分ける。表示側では長所・注意事項の枠と
+        // 弱点・攻略方法の枠を分け、各枠内でも小見出しで区別する。
         // 文はタグが付いた根拠（記録）から言える範囲に限り、数字は narrative 側で
         // detail を括弧書きで添える。該当しない欄は空文字にする。
         function analysisTagAdvice(tag) {
             const label = (tag && tag.label) || '';
             const has = s => label.indexOf(s) !== -1;
-            const adv = { ownIssue: '', ownFix: '', oppPlus: '', oppMinus: '' };
+            const adv = { ownStrength: '', ownIssue: '', ownFix: '', oppStrength: '', oppCaution: '', oppWeakness: '', oppCounter: '' };
             // --- 投手：ストライク率の段階タグ（対策文は counterText 側で出し分ける） ---
             if (has('ストライク率') && (has('70%以上') || has('66%以上') || has('60%台') || has('50%台') || has('50%未満'))) {
                 const tier = has('70%以上') ? 5 : (has('66%以上') ? 4 : (has('60%台') ? 3 : (has('50%台') ? 2 : 1)));
-                if (tier <= 3) adv.ownIssue = 'ストライク率が目標の70%に届かず、投手有利のカウントを作りにくい';
-                if (tier >= 4) adv.oppPlus = 'ストライク率が高く、初球からでも投手有利のカウントを作ってくる';
+                if (tier <= 3) {
+                    adv.ownIssue = 'ストライク率が目標の70%に届かず、投手有利のカウントを作りにくい';
+                    adv.oppWeakness = 'ストライク率が目標の70%に届かず、投手有利のカウントを作りにくい';
+                }
+                if (tier >= 4) { adv.ownStrength = 'ストライク率が高く、初球からでも投手有利のカウントを作れる'; adv.oppStrength = 'ストライク率が高く、初球からでも投手有利のカウントを作ってくる'; }
                 return adv;
             }
             // --- バント ---
             if (has('送りバント')) {
                 adv.ownIssue = '送りバントの比重が高く、失敗がそのまま好機の逸失につながる';
                 adv.ownFix = '転がす方向と強さを安定させ、成功率をさらに高める';
-                adv.oppPlus = '送りバントを確実に決めてくるため、走者を出したらバント前提で前進守備とカバーリングを徹底する';
+                adv.ownStrength = '送りバントを確実に決められる';
+                adv.oppStrength = '送りバントを確実に決めてくる';
+                adv.oppCaution = '走者を出したらバント前提で前進守備とカバーリングを徹底する';
                 return adv;
             }
             if (has('セーフティ')) {
                 adv.ownIssue = 'セーフティバントは奇襲として有効な一方、読まれると前進守備で封じられる';
                 adv.ownFix = '投球コースと内野の位置を見て仕掛ける場面を選び、通常打撃への切り替えも早くする';
-                adv.oppPlus = 'セーフティバントで揺さぶってくるため、三塁手と投手は常にバントを警戒して守る';
+                adv.ownStrength = 'セーフティバントで相手を揺さぶることができる';
+                adv.oppStrength = 'セーフティバントで揺さぶってくる';
+                adv.oppCaution = '三塁手と投手は常にバントを警戒して守る';
                 return adv;
             }
             if (has('バント多用')) {
                 adv.ownIssue = 'バント打席の割合が高く、打撃で勝負する場面が少ない';
                 adv.ownFix = 'カウントや走者状況に応じて打撃へ切り替える判断基準を持ち、バント一辺倒にならない';
-                adv.oppPlus = 'バントを多用してくるため、走者が出たら内野は前進気味に守る';
+                adv.ownStrength = 'バントを多用して走者を進める場面を作れている';
+                adv.oppStrength = 'バントを多用してくる';
+                adv.oppCaution = '走者が出たら内野は前進気味に守る';
                 return adv;
             }
             if (has('バントフェイク')) {
                 adv.ownIssue = 'バントの構えから見逃す場面が多く、相手に読まれると効果が薄れる';
                 adv.ownFix = '実際に転がす場面を混ぜ、構え自体に脅威を持たせる';
-                adv.oppPlus = 'バントの構えで揺さぶりながら見逃してくるため、野手は構えだけで飛び出さず、投手はストライクを取りにいって甘くならない';
+                adv.ownStrength = 'バントの構えで相手を揺さぶることができる';
+                adv.oppStrength = 'バントの構えで揺さぶりながら見逃してくる';
+                adv.oppCaution = '野手は構えだけで飛び出さず、投手はストライクを取りにいって甘くならない';
                 return adv;
             }
             if (has('バントは失敗も多い')) {
                 adv.ownIssue = 'バントの失敗が多く、走者を進められない場面が目立つ';
                 adv.ownFix = 'バットの面を安定させてまず確実に転がすことを優先し、決めきれない場面ではファウルで逃げる判断も持つ';
-                adv.oppMinus = 'バントの成功率が低いため、内野が前進してプレッシャーをかけると失敗を誘える。投手はバントしにくい高め・内角も使う';
+                adv.oppWeakness = 'バントの成功率が低い';
+                adv.oppCounter = '内野が前進してプレッシャーをかけると失敗を誘える。投手はバントしにくい高め・内角も使う';
                 return adv;
             }
             if (has('スリーバント失敗')) {
                 adv.ownIssue = 'スリーバントで決めきれず三振した場面がある';
                 adv.ownFix = '2ストライクからも構えを崩さず、ファウルで逃げる技術を徹底する';
-                adv.oppMinus = 'スリーバントで失敗した記録があり、2ストライクまで追い込めばバントを決めさせずに抑えられる';
+                adv.oppWeakness = 'スリーバントで失敗した記録がある';
+                adv.oppCounter = '2ストライクまで追い込めばバントを決めさせずに抑えられる';
                 return adv;
             }
             // --- バスター ---
             if (has('バスターは構えのみ')) {
                 adv.ownIssue = 'バスターの構えだけで実際に打てておらず、相手への脅威になっていない';
                 adv.ownFix = '実際に打つ場面を作って構えに意味を持たせる。打てない場合は構えの使用自体を見直す';
-                adv.oppMinus = 'バスターは構えのみで実際に打ってこないため、構えに惑わされず通常の守備位置で対応できる';
+                adv.oppWeakness = 'バスターは構えのみで実際に打ってこない';
+                adv.oppCounter = '構えに惑わされず通常の守備位置で対応できる';
                 return adv;
             }
             if (has('バスター')) {
                 adv.ownIssue = 'バスターは打てている一方、構えを見せる分だけ相手に警戒されやすい';
                 adv.ownFix = '仕掛けるカウントを絞り、通常打撃と見分けのつかない構えを保つ';
-                adv.oppPlus = 'バスターで打ってくるため、バントの構えを見ても内野は安易に前進せず打球に備える';
+                adv.ownStrength = 'バスターで打つことができる';
+                adv.oppStrength = 'バスターで打ってくる';
+                adv.oppCaution = 'バントの構えを見ても内野は安易に前進せず打球に備える';
                 return adv;
             }
             // --- 盗塁（打者・走者） ---
             if (has('盗塁の多いタイミング')) {
                 adv.ownIssue = '盗塁を仕掛けるタイミングに偏りがあり、相手に読まれやすい';
                 adv.ownFix = '仕掛けるカウント・アウト状況に幅を持たせ、傾向を分散させる';
-                adv.oppPlus = '特定のカウント・アウト状況で盗塁が多い。そのタイミングでは牽制とクイックを強める';
+                adv.ownStrength = '特定のカウント・アウト状況で盗塁を仕掛けられている';
+                adv.oppStrength = '特定のカウント・アウト状況で盗塁が多い';
+                adv.oppCaution = 'そのタイミングでは牽制とクイックを強める';
                 return adv;
             }
             if (has('盗塁企図は多いが成功率は低め')) {
                 adv.ownIssue = '盗塁の企図は多いが成功率が低く、走塁死で好機を消している';
                 adv.ownFix = 'スタートの判断とリードの取り方を見直し、成功率70%を目安に仕掛ける場面を選ぶ';
-                adv.oppMinus = '盗塁は多いが成功率は低めのため、牽制やクイックでスタートを遅らせれば盗塁死を取れる。走者を警戒しすぎて打者への投球が甘くならないよう注意する';
+                adv.oppWeakness = '盗塁は多いが成功率は低め';
+                adv.oppCounter = '牽制やクイックでスタートを遅らせれば盗塁死を取れる。走者を警戒しすぎて打者への投球が甘くならないようにする';
                 return adv;
             }
             if (has('盗塁ケアが必要') || (has('盗塁') && (tag.level === 'danger' || tag.level === 'warning'))) {
                 adv.ownIssue = '盗塁は武器だが、走塁死を減らして成功率を維持することが欠かせない';
                 adv.ownFix = '投手のモーションと捕手の送球を見て、成功確率の高い場面に絞って仕掛ける';
-                adv.oppPlus = '盗塁の成功率が高く、走者を出すと簡単に進塁される。牽制・クイック・捕手の送球で警戒する';
+                adv.ownStrength = '盗塁の成功率が高く、走塁が武器になっている';
+                adv.oppStrength = '盗塁の成功率が高く、走者を出すと簡単に進塁される';
+                adv.oppCaution = '牽制・クイック・捕手の送球で警戒する';
                 return adv;
             }
             if (has('盗塁あり')) {
                 adv.ownIssue = '盗塁の記録がまだ少なく、仕掛ける場面の判断材料が不足している';
                 adv.ownFix = '成功確率の高いカウントで試す場面を増やし、記録を蓄積する';
-                adv.oppPlus = '数は少ないが盗塁の記録があり、走者を出したら無警戒にはできない';
+                adv.ownStrength = '数は少ないが盗塁で仕掛けることができる';
+                adv.oppStrength = '数は少ないが盗塁の記録がある';
+                adv.oppCaution = '走者を出したら無警戒にはできない';
                 return adv;
             }
             // --- 打席アプローチ ---
             if (has('初球打ち')) {
                 adv.ownIssue = '初球から手を出す割合が高く、ボール球を振って相手投手を助ける場面が出やすい';
                 adv.ownFix = '初球は甘い球だけに絞り、ボール球には手を出さない基準を持つ';
-                adv.oppPlus = '初球から積極的に打ってくるため、初球から厳しいコースで入り、甘い初球を投げない';
-                adv.oppMinus = '初球から振ってくるため、初球はボールゾーンから入ると空振りや凡打を誘える';
+                adv.ownStrength = '初球から積極的に打つことができる';
+                adv.oppStrength = '初球から積極的に打ってくる';
+                adv.oppCaution = '初球から厳しいコースで入り、甘い初球を投げない';
+                adv.oppWeakness = '初球から振ってくる';
+                adv.oppCounter = '初球はボールゾーンから入ると空振りや凡打を誘える';
                 return adv;
             }
             if (has('追い込まれても粘る')) {
                 adv.ownIssue = '粘れる一方で打席が長くなり、決め手に欠ける場面も出る';
                 adv.ownFix = '追い込まれる前に甘い球を仕留める意識を持ち、粘りは最終手段にする';
-                adv.oppPlus = '追い込まれてもファウルで粘ってくるため、投手は球数が増える前提で早めに勝負し、決め球を複数用意する';
+                adv.ownStrength = '追い込まれてもファウルで粘ることができる';
+                adv.oppStrength = '追い込まれてもファウルで粘ってくる';
+                adv.oppCaution = '投手は球数が増える前提で早めに勝負し、決め球を複数用意する';
                 return adv;
             }
             if (has('追い込まれて強い')) {
                 adv.ownIssue = '追い込まれてから強い一方、追い込まれる前の甘い球を逃している可能性がある';
                 adv.ownFix = '早いカウントの甘い球を仕留める意識を高める';
-                adv.oppPlus = '追い込まれてからも打ってくるため、2ストライクまでは特に甘く入らず、追い込む前に勝負を決める';
+                adv.ownStrength = '追い込まれてからも打つことができる';
+                adv.oppStrength = '追い込まれてからも打ってくる';
+                adv.oppCaution = '2ストライクまでは特に甘く入らず、追い込む前に勝負を決める';
                 return adv;
             }
             if (has('球数を投げさせる')) {
                 adv.ownIssue = '球数を投げさせられる一方、見極めが過ぎて追い込まれる場面も出る';
                 adv.ownFix = '甘い球は早いカウントで仕留め、見極めと積極性のバランスを取る';
-                adv.oppPlus = '球数を投げさせてくるため、投手は早いカウントでストライクを取りにいき、長いイニングを見越した配球にする';
+                adv.ownStrength = '相手投手に球数を投げさせることができる';
+                adv.oppStrength = '球数を投げさせてくる';
+                adv.oppCaution = '投手は早いカウントでストライクを取りにいき、長いイニングを見越した配球にする';
                 return adv;
             }
             // --- 打球傾向 ---
             if (has('引っ張り強め')) {
                 adv.ownIssue = '打球が引っ張りに偏り、守備位置を読まれやすい';
                 adv.ownFix = '逆方向へ流す意識を持ち、打球方向に幅を持たせる';
-                adv.oppPlus = '引っ張り方向への強い打球に注意する';
-                adv.oppMinus = '打球が引っ張りに偏るため、引っ張り側を厚く守り、外角中心の配球で引っ張らせない';
+                adv.ownStrength = '引っ張り方向へ強い打球を打てる';
+                adv.oppStrength = '引っ張り方向へ強い打球を打ってくる';
+                adv.oppCaution = '引っ張り方向への強い打球に注意する';
+                adv.oppWeakness = '打球が引っ張りに偏る';
+                adv.oppCounter = '引っ張り側を厚く守り、外角中心の配球で引っ張らせない';
                 return adv;
             }
             if (has('逆方向へ流す')) {
                 adv.ownIssue = '逆方向への打球が多く、引っ張りの強い打球が出にくい';
                 adv.ownFix = '内角の球を引っ張る意識も持ち、打球の強さを上げる';
-                adv.oppPlus = '逆方向へ流してくるため、逆方向の守備位置とカットプレーに注意する';
-                adv.oppMinus = '内角を強く攻めると引っ張らせることができ、流し打ちを封じられる';
+                adv.ownStrength = '逆方向へ流す打撃ができる';
+                adv.oppStrength = '逆方向へ流してくる';
+                adv.oppCaution = '逆方向の守備位置とカットプレーに注意する';
+                adv.oppCounter = '内角を強く攻めると引っ張らせることができ、流し打ちを封じられる';
                 return adv;
             }
             if (has('ゴロ傾向')) {
                 adv.ownIssue = 'ゴロが多く、長打につながりにくい打球傾向になっている';
                 adv.ownFix = 'ボールの下を叩かず芯で捉える意識を持ち、打球の角度を上げる';
-                adv.oppMinus = 'ゴロ傾向が強いため、低めを徹底してゴロを打たせ、内野の併殺を狙う';
+                adv.oppWeakness = 'ゴロ傾向が強い';
+                adv.oppCounter = '低めを徹底してゴロを打たせ、内野の併殺を狙う';
                 return adv;
             }
             if (has('フライ傾向')) {
                 adv.ownIssue = 'フライが多く、打ち損じがそのまま凡打になりやすい';
                 adv.ownFix = '高めの球の見極めと、芯で捉える精度を上げる';
-                adv.oppMinus = 'フライ傾向のため、高めで打ち上げさせる配球が有効で、外野は深めに守る';
+                adv.oppWeakness = 'フライ傾向がある';
+                adv.oppCounter = '高めで打ち上げさせる配球が有効で、外野は深めに守る';
                 return adv;
             }
             // --- 投手：牽制・バッテリー ---
             if (has('連続牽制あり')) {
                 adv.ownIssue = '連続牽制は走者を釘付けにする一方、打者への集中が切れるリスクがある';
                 adv.ownFix = '牽制の目的を絞り、投球への切り替えを早くする';
-                adv.oppPlus = '同じ塁へ連続で牽制してくるため、走者は牽制死に注意し、リードを控えめにする';
+                adv.ownStrength = '同じ塁へ連続で牽制し、走者を釘付けにできる';
+                adv.oppStrength = '同じ塁へ連続で牽制してくる';
+                adv.oppCaution = '走者は牽制死に注意し、リードを控えめにする';
                 return adv;
             }
             if (has('牽制の多いカウント')) {
                 adv.ownIssue = '牽制を入れるカウントに偏りがあり、相手に読まれる可能性がある';
                 adv.ownFix = '牽制のタイミングに幅を持たせる';
-                adv.oppPlus = '特定のカウントで牽制が多い。そのカウントでは走者は特に牽制に注意する';
+                adv.ownStrength = '特定のカウントで牽制を入れられる';
+                adv.oppStrength = '特定のカウントで牽制が多い';
+                adv.oppCaution = 'そのカウントでは走者は特に牽制に注意する';
                 return adv;
             }
             if (has('牽制頻度が高い')) {
                 adv.ownIssue = '牽制の頻度が高く、投球のリズムが間延びする場面がある';
                 adv.ownFix = '牽制の効果を見て回数を調整し、投球のリズムを保つ';
-                adv.oppPlus = '走者ありの場面で牽制の頻度が高く、走者は簡単にリードを広げられない';
+                adv.ownStrength = '走者ありの場面で牽制を多く入れられる';
+                adv.oppStrength = '走者ありの場面で牽制の頻度が高い';
+                adv.oppCaution = '走者は簡単にリードを広げられない';
                 return adv;
             }
             if (has('牽制多め')) {
                 adv.ownIssue = '牽制が多い分、投球のリズムが崩れる場面に注意が要る';
                 adv.ownFix = '牽制と投球にメリハリを付け、無駄な牽制を減らす';
-                adv.oppPlus = '牽制が多い投手で、走者はリードを大きく取れない。盗塁を狙うなら牽制の間合いをよく見る';
+                adv.ownStrength = '牽制を多く入れ、走者のリードを制限できる';
+                adv.oppStrength = '牽制が多い投手';
+                adv.oppCaution = '走者はリードを大きく取れない。盗塁を狙うなら牽制の間合いをよく見る';
                 return adv;
             }
             if (has('牽制が少ない')) {
                 adv.ownIssue = '走者がいても牽制が少なく、走られやすい状況を作っている';
                 adv.ownFix = '牽制とクイックの頻度を上げ、走者のリードを制限する';
-                adv.oppMinus = '牽制が少ないため、走者はリードを取りやすく、盗塁を仕掛けやすい';
+                adv.oppWeakness = '牽制が少ない';
+                adv.oppCounter = '走者はリードを取りやすく、盗塁を仕掛けやすい';
                 return adv;
             }
             if (has('ボール先行でもゾーンに戻せる') || has('ボール先行でも崩れない')) {
-                adv.ownFix = 'ボール先行から立て直せる点は強みとして維持する';
-                adv.oppPlus = 'ボール先行のカウントでもストライク率が高く、打者有利に持ち込んでも崩しにくい';
+                adv.ownStrength = 'ボール先行のカウントでもゾーンに戻して立て直せる';
+                adv.ownFix = 'ボール先行から立て直せる強みを維持する';
+                adv.oppStrength = 'ボール先行のカウントでもストライク率が高く、打者有利に持ち込んでも崩しにくい';
                 return adv;
             }
             if (has('ボール先行でさらに苦しくなる') || has('ボール先行で崩れる')) {
                 adv.ownIssue = 'ボール先行になるとさらにストライク率が下がり、立て直せない';
                 adv.ownFix = 'ボール先行時にまずゾーンへ戻す球種を決めておき、立て直しの型を持つ';
-                adv.oppMinus = 'ボール先行のカウントではさらにストライク率が下がるため、ボール球を見極めて打者有利のカウントを作ると崩せる';
+                adv.oppWeakness = 'ボール先行のカウントではさらにストライク率が下がる';
+                adv.oppCounter = 'ボール球を見極めて打者有利のカウントを作ると崩せる';
                 return adv;
             }
             if (has('立ち上がりが悪い')) {
                 adv.ownIssue = '登板初回の被出塁率が高く、立ち上がりに失点のリスクがある';
                 adv.ownFix = '初回は特にストライク先行を意識し、入りの配球をシンプルにする';
-                adv.oppMinus = '立ち上がりの被出塁率が高いため、初回から積極的に攻めて先制を狙う';
+                adv.oppWeakness = '立ち上がりの被出塁率が高い';
+                adv.oppCounter = '初回から積極的に攻めて先制を狙う';
                 return adv;
             }
             if (has('球数が増えると崩れる')) {
                 adv.ownIssue = '球数が増えると被出塁率が上がり、長いイニングで崩れる';
                 adv.ownFix = '早いカウントで打たせて球数を抑える配球にし、継投の準備も早めにする';
-                adv.oppMinus = '球数が増えると崩れるため、ファウルと見極めで球数を投げさせ、終盤の失投を狙う';
+                adv.oppWeakness = '球数が増えると崩れる';
+                adv.oppCounter = 'ファウルと見極めで球数を投げさせ、終盤の失投を狙う';
                 return adv;
             }
             if (has('四球・失策のあとに崩れる')) {
                 adv.ownIssue = '四球や失策の直後に被出塁が増え、傷口を広げやすい';
                 adv.ownFix = '四球・失策の直後は間を取って切り替え、まずストライク先行で立て直す';
-                adv.oppMinus = '四球や失策の直後に崩れるため、出塁した直後の打席は特に積極的に攻める';
+                adv.oppWeakness = '四球や失策の直後に崩れる';
+                adv.oppCounter = '出塁した直後の打席は特に積極的に攻める';
                 return adv;
             }
             if (has('走られやすい') && has('捕手')) {
                 adv.ownIssue = '捕手のときに盗塁を許す割合が高い';
                 adv.ownFix = '送球の精度と速さを上げ、二塁送球までの動作を速くする';
-                adv.oppMinus = '盗塁の成功率が高い捕手のため、走者を出したら積極的に盗塁を狙う';
+                adv.oppWeakness = 'この捕手のときは盗塁の成功率が高い';
+                adv.oppCounter = '走者を出したら積極的に盗塁を狙う';
                 return adv;
             }
             if (has('走られやすい')) {
                 adv.ownIssue = 'この投手のときに盗塁を許しやすく、成功率が高い';
                 adv.ownFix = 'クイックモーションを徹底し、牽制で走者のスタートを遅らせる';
-                adv.oppMinus = 'この投手のときは盗塁の成功率が高いため、走者を出したら積極的に盗塁を仕掛ける';
+                adv.oppWeakness = 'この投手のときは盗塁の成功率が高い';
+                adv.oppCounter = '走者を出したら積極的に盗塁を仕掛ける';
                 return adv;
             }
             if (has('盗塁を許しにくい')) {
-                adv.oppPlus = 'この投手のときは盗塁が成功しにくいため、無理な盗塁は避ける';
+                adv.ownStrength = 'この投手のときは盗塁を許しにくい';
+                adv.oppStrength = 'この投手のときは盗塁が成功しにくい';
+                adv.oppCaution = '無理な盗塁は避ける';
                 return adv;
             }
             if (has('盗塁阻止が強い捕手')) {
                 adv.ownFix = '送球の強みを維持し、投手のクイックと合わせて走者を抑え続ける';
-                adv.oppPlus = '盗塁阻止率が高い捕手で、安易な盗塁は刺される。走るなら投手のモーションが大きい場面に絞る';
+                adv.ownStrength = '盗塁阻止率が高く、送球で走者を刺せる';
+                adv.oppStrength = '盗塁阻止率が高い捕手';
+                adv.oppCaution = '安易な盗塁は刺される。走るなら投手のモーションが大きい場面に絞る';
                 return adv;
             }
             if (has('捕手の牽制')) {
-                adv.oppPlus = '捕手から牽制が入るため、走者はリード後の帰塁を徹底する';
+                adv.ownStrength = '捕手から牽制を入れられる';
+                adv.oppStrength = '捕手から牽制が入る';
+                adv.oppCaution = '走者はリード後の帰塁を徹底する';
                 return adv;
             }
             if (has('盗塁を仕掛けられにくい')) {
-                adv.oppPlus = '走者ありでも盗塁を仕掛けにくいバッテリーで、盗塁頼みの攻めは組み立てにくい';
+                adv.ownStrength = '走者ありでも盗塁を仕掛けられにくいバッテリーを組めている';
+                adv.oppStrength = '走者ありでも盗塁を仕掛けにくいバッテリー';
+                adv.oppCaution = '盗塁頼みの攻めは組み立てにくい';
                 return adv;
             }
             // 該当ルールがないタグは、レベルから最低限の振り分けだけ行う
             if (tag.level === 'danger' || tag.level === 'warning') {
-                adv.oppPlus = '「' + label + '」の傾向があり、対策を立てて臨む';
+                adv.oppCaution = '「' + label + '」の傾向があり、対策を立てて臨む';
             }
             return adv;
         }
-        // タグの下に置く「分析」テキスト。選手の所属で出し分ける：
-        // 自チーム選手＝課題と改善事項、相手選手＝長所・注意事項と弱点・攻略方法。
-        // 根拠の数字は各文の末尾に detail を括弧書きで添える。
+        // タグ群の解釈を欄ごとに振り分ける。自チーム選手＝課題（issue）／改善事項（fix）、
+        // 相手選手＝長所（strength）／注意事項（caution）／弱点（weakness）／攻略方法（counter）。
+        // 根拠の数字（detail）は括弧書きで、長所側では長所（なければ注意事項）に、
+        // 弱点側では弱点（なければ攻略方法）に添える（各枠で最大1回ずつ）。
         // 投手ストライク率タグの counterText は生成時点で自チーム＝改善文、
-        // 相手＝対策文になっているため、そのまま該当欄へ振り分ける。
+        // 相手＝対策文になっているため、自チームは改善事項、相手は攻略方法へ振り分ける。
+        function analysisTagParts(tags, isOwn) {
+            const list = tags || [];
+            const withDetail = (text, t) => text ? (text + (t.detail ? '（' + t.detail + '）' : '')) : '';
+            if (isOwn) {
+                const strength = [], issue = [], fix = [];
+                list.forEach(t => {
+                    const adv = analysisTagAdvice(t);
+                    // 根拠の数字は長所→課題→改善事項の順で、最初に載る欄にだけ添える
+                    let d = true;
+                    if (adv.ownStrength) { strength.push(d ? withDetail(adv.ownStrength, t) : adv.ownStrength); d = false; }
+                    if (adv.ownIssue) { issue.push(d ? withDetail(adv.ownIssue, t) : adv.ownIssue); d = false; }
+                    if (adv.ownFix) fix.push(d ? withDetail(adv.ownFix, t) : adv.ownFix);
+                    if (t.counterText) fix.push(t.counterText.replace(/^改善：/, ''));
+                });
+                return { strength: strength, issue: issue, fix: fix };
+            }
+            const strength = [], caution = [], weakness = [], counter = [];
+            list.forEach(t => {
+                const adv = analysisTagAdvice(t);
+                let dPlus = true, dMinus = true;
+                if (adv.oppStrength) { strength.push(withDetail(adv.oppStrength, t)); dPlus = false; }
+                if (adv.oppCaution) caution.push(dPlus ? withDetail(adv.oppCaution, t) : adv.oppCaution);
+                if (adv.oppWeakness) { weakness.push(withDetail(adv.oppWeakness, t)); dMinus = false; }
+                if (adv.oppCounter) counter.push(dMinus ? withDetail(adv.oppCounter, t) : adv.oppCounter);
+                if (t.counterText) counter.push(t.counterText.replace(/^対策：/, ''));
+            });
+            return { strength: strength, caution: caution, weakness: weakness, counter: counter };
+        }
+        // タグの下に置く「分析」テキスト（1文にまとめたプレーンテキスト版）。
+        // 詳細パネルのように文章の流れの中で使う箇所向けで、相手選手は
+        // 長所／注意事項／弱点／攻略方法の小見出し付きで並べる。
         function analysisTagNarrative(tags, isOwn) {
             const list = tags || [];
             if (!list.length) return '';
-            const withDetail = (text, t) => text ? (text + (t.detail ? '（' + t.detail + '）' : '')) : '';
-            const first = [], second = [];
-            list.forEach(t => {
-                const adv = analysisTagAdvice(t);
-                if (isOwn) {
-                    if (adv.ownIssue) first.push(withDetail(adv.ownIssue, t));
-                    if (adv.ownFix) second.push(withDetail(adv.ownFix, t));
-                    if (t.counterText) second.push(t.counterText.replace(/^改善：/, ''));
-                } else {
-                    if (adv.oppPlus) first.push(withDetail(adv.oppPlus, t));
-                    if (adv.oppMinus) second.push(withDetail(adv.oppMinus, t));
-                    if (t.counterText) second.push(t.counterText.replace(/^対策：/, ''));
-                }
-            });
+            const p = analysisTagParts(list, isOwn);
             if (isOwn) {
-                return '課題：' + (first.length ? first.join('。') : '記録の範囲では大きな課題は見当たらず、傾向の把握が中心です')
-                    + '。改善事項：' + (second.length ? second.join('。') : '現在の傾向を維持しながら記録を増やし、傾向の精度を高めてください') + '。';
+                return '長所：' + (p.strength.length ? p.strength.join('。') : '記録の範囲では目立った長所は見当たりません')
+                    + '。課題：' + (p.issue.length ? p.issue.join('。') : '記録の範囲では大きな課題は見当たらず、傾向の把握が中心です')
+                    + '。改善事項：' + (p.fix.length ? p.fix.join('。') : '現在の傾向を維持しながら記録を増やし、傾向の精度を高めてください') + '。';
             }
-            return '長所・注意事項：' + (first.length ? first.join('。') : '記録の範囲では目立った長所は見当たりません')
-                + '。弱点・攻略方法：' + (second.length ? second.join('。') : '記録の範囲では明確な弱点は見当たらず、基本に忠実に対応してください') + '。';
+            const plus = [];
+            if (p.strength.length) plus.push('長所：' + p.strength.join('。'));
+            if (p.caution.length) plus.push('注意事項：' + p.caution.join('。'));
+            const minus = [];
+            if (p.weakness.length) minus.push('弱点：' + p.weakness.join('。'));
+            if (p.counter.length) minus.push('攻略方法：' + p.counter.join('。'));
+            return '長所・注意事項：' + (plus.length ? plus.join('。') : '記録の範囲では目立った長所は見当たりません')
+                + '。弱点・攻略方法：' + (minus.length ? minus.join('。') : '記録の範囲では明確な弱点は見当たらず、基本に忠実に対応してください') + '。';
+        }
+        // 選手カード用の分析枠HTML。自チーム選手は「長所」の枠と「課題・改善」の枠（注意事項はなし）、相手選手は
+        // 「長所・注意事項」と「弱点・攻略方法」を別の枠に分け、各枠の中でも
+        // 小見出し（長所／注意事項、弱点／攻略方法）と改行で区別して示す。
+        // 中身のない小見出しは出さず、枠全体が空のときだけ従来の補足文を出す。
+        function analysisTagNotesHtml(tags, isOwn) {
+            const list = tags || [];
+            const sec = (sub, arr) => arr.length
+                ? '<div class="analysis-note-sec"><span class="analysis-note-sub">' + sub + '</span><p>' + escAnalysis(arr.join('。') + '。') + '</p></div>'
+                : '';
+            if (isOwn) {
+                // 自チーム選手は「長所」の枠と「課題・改善」の枠で示す（注意事項は出さない）。
+                // 課題・改善の枠内は、相手選手の弱点・攻略方法と同じく小見出し＋改行で分ける。
+                const p = analysisTagParts(list, true);
+                const strengthFrame = '<div class="analysis-note"><span class="analysis-note-label">長所</span>'
+                    + (p.strength.length
+                        ? '<p>' + escAnalysis(p.strength.join('。') + '。') + '</p>'
+                        : '<p>' + escAnalysis('記録の範囲では目立った長所は見当たりません。') + '</p>')
+                    + '</div>';
+                const frame = sec('課題', p.issue) + sec('改善事項', p.fix);
+                const issueFrame = '<div class="analysis-note"><span class="analysis-note-label">課題・改善</span>'
+                    + (frame || '<p>' + escAnalysis('記録の範囲では大きな課題は見当たらず、現在の傾向を維持しながら記録を増やしてください。') + '</p>') + '</div>';
+                return strengthFrame + issueFrame;
+            }
+            const p = analysisTagParts(list, false);
+            const frame1 = sec('長所', p.strength) + sec('注意事項', p.caution);
+            const frame2 = sec('弱点', p.weakness) + sec('攻略方法', p.counter);
+            return '<div class="analysis-note"><span class="analysis-note-label">長所・注意事項</span>'
+                + (frame1 || '<p>' + escAnalysis('記録の範囲では目立った長所は見当たりません。') + '</p>') + '</div>'
+                + '<div class="analysis-note"><span class="analysis-note-label">弱点・攻略方法</span>'
+                + (frame2 || '<p>' + escAnalysis('記録の範囲では明確な弱点は見当たらず、基本に忠実に対応してください。') + '</p>') + '</div>';
         }
         function analysisAlertSummaryText(e, tags) {
             const list = tags || e.tags;
@@ -22881,7 +23003,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             const introEl = document.getElementById('analysis-tag-board-intro');
             if (introEl) {
                 introEl.textContent = scoreAnalysisBranch === 'own'
-                    ? '自チームの選手について、記録から見えた課題と改善事項を表示します。'
+                    ? '自チームの選手について、記録から見えた長所と課題・改善事項を表示します。'
                     : '相手選手の長所と攻略時の注意事項、弱点と攻略方法を表示します。';
             }
             // 選択中の面（攻撃面／守備面）に属するタグだけを対象にする
@@ -22916,7 +23038,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                     + `<div class="flex items-start justify-between gap-2"><div class="min-w-0"><span class="font-extrabold text-slate-900 text-sm">${playerColorDotByName(e.name)}${escAnalysis(e.name)}</span>`
                     + `<span class="block text-[11px] font-bold text-slate-500 mt-0.5">${escAnalysis(e.team)}${roleText ? '・' + roleText : ''}${paText ? '・' + paText : ''}</span></div>${badge}</div>`
                     + analysisTagsHtml(cardTags, 6, false)
-                    + `<div class="analysis-note"><span class="analysis-note-label">${isOwnPlayer ? '課題・改善' : '長所・弱点'}</span><p>${escAnalysis(analysisTagNarrative(cardTags, isOwnPlayer))}</p></div>`
+                    + analysisTagNotesHtml(cardTags, isOwnPlayer)
                     + `</div>`;
             }).join('');
             el.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${cards}</div>`
@@ -22943,11 +23065,15 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         }
 
         // ---------- 分析メニュー（ボタン遷移） ----------
-        // スコア分析はメニュー（ボタン一覧）を起点に、選手別警戒事項／打順提案／
+        // スコア分析はメニュー（ボタン一覧）を起点に、選手特徴／打順提案／
         // カウント別打率／カウント別ストライク率／詳細データへ遷移する構成にする。
         // 表示先は scoreAnalysisView で管理し、syncScoreAnalysisViewUI が既存の
         // カード・面タブ・分析タブ・パネルの出し分けをまとめて行う。
-        const ANALYSIS_VIEW_TITLES = { alerts: '選手別警戒事項', lineup: '打順提案', countAvg: 'カウント別打率', strikeRate: 'カウント別ストライク率', detail: '詳細データ' };
+        // 自チーム／他チームの分岐タブはメニュー（ハブ）と打順提案では出さず、
+        // 選手特徴・カウント別打率・カウント別ストライク率・詳細データの
+        // 画面を開いたときだけ表示する。
+        const ANALYSIS_VIEW_TITLES = { alerts: '選手特徴', lineup: '打順提案', countAvg: 'カウント別打率', strikeRate: 'カウント別ストライク率', detail: '詳細データ' };
+        const ANALYSIS_BRANCH_VIEWS = ['alerts', 'countAvg', 'strikeRate', 'detail'];
 
         function openScoreAnalysisView(view) {
             if (['alerts', 'lineup', 'countAvg', 'strikeRate', 'detail'].indexOf(view) === -1) view = 'detail';
@@ -22968,9 +23094,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 switchScoreAnalysisTab('pitcher');
             } else if (view === 'lineup') {
                 if (scoreAnalysisSide !== 'offense') switchScoreAnalysisSide('offense');
-                lineupAdviceOpen = true;
-                const el = document.getElementById('analysis-lineup-advice');
-                if (el) el.classList.remove('hidden');
                 renderLineupAdvice();
             }
             syncScoreAnalysisViewUI();
@@ -22999,6 +23122,22 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             }
             const view = scoreAnalysisView;
             const inHub = view === 'hub';
+            // 自チーム／他チームの分岐タブ・対象チーム選択・未選択時の案内は、
+            // 選手特徴・カウント別打率・カウント別ストライク率・詳細データの
+            // 画面でのみ表示する（メニューと打順提案では出さない）。
+            // ただし他チーム分析で対象チーム未選択のままメニューへ戻った場合は、
+            // 選択できる場所がなくなるため、その状態の間だけメニューにも出す。
+            const branchView = ANALYSIS_BRANCH_VIEWS.indexOf(view) !== -1;
+            const showBranchUI = branchView || need;
+            const branchTabs = document.getElementById('analysis-branch-tabs');
+            if (branchTabs) {
+                branchTabs.classList.toggle('hidden', !showBranchUI);
+                branchTabs.classList.toggle('grid', showBranchUI);
+            }
+            const teamWrap = document.getElementById('analysis-team-filter-wrap');
+            if (teamWrap) teamWrap.classList.toggle('hidden', !(showBranchUI && scoreAnalysisBranch === 'opp'));
+            const teamNote = document.getElementById('analysis-select-team-note');
+            if (teamNote) teamNote.classList.toggle('hidden', !(showBranchUI && need));
             const hub = document.getElementById('analysis-hub');
             if (hub) hub.classList.toggle('hidden', !inHub || need);
             const bar = document.getElementById('analysis-subview-bar');
@@ -23111,7 +23250,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                     + '<div class="ap-player-head"><div><span class="ap-player-name">' + escAnalysis(e.name) + '</span>'
                     + '<span class="ap-player-sub">' + sub + '</span></div>' + badge + '</div>'
                     + analysisTagsHtml(tags, 0, false)
-                    + '<div class="analysis-note"><span class="analysis-note-label">' + (isOwnPlayer ? '課題・改善' : '長所・弱点') + '</span><p>' + escAnalysis(analysisTagNarrative(tags, isOwnPlayer)) + '</p></div>'
+                    + analysisTagNotesHtml(tags, isOwnPlayer)
                     + '</div>';
             };
             const sections = sides.map((s, idx) => {
@@ -23141,7 +23280,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             area.innerHTML = '<div class="ap-head"><div class="ap-title">選手別分析（' + escAnalysis(teamLabel) + '）</div>'
                 + '<div class="ap-meta">' + branchLabel + ' ／ ' + sideLabel + ' ／ タグ付き' + taggedUnion + '名／登場' + entries.length + '名 ／ 出力日時：' + escAnalysis(__excelNowText()) + '</div></div>'
                 + sections
-                + '<p class="ap-foot">スコア記録から自動で判定したタグと分析です。自チーム選手は課題と改善事項、相手選手は長所・注意事項と弱点・攻略方法を表示しています。記録が少ない選手の内容は参考程度に扱ってください。</p>';
+                + '<p class="ap-foot">スコア記録から自動で判定したタグと分析です。自チーム選手は長所と課題・改善事項、相手選手は長所・注意事項と弱点・攻略方法を表示しています。記録が少ない選手の内容は参考程度に扱ってください。</p>';
             document.body.classList.add('printing-analysis');
             return true;
         }
@@ -23947,15 +24086,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         // （2→1→4→5→3→6→7→9→8）に行う。OPS・出塁率は打席数でサンプル補正し
         // （補正値＝（打席数×実測値＋100×チーム平均）÷（打席数＋100））、
         // 得点圏打率・打点は再現性が低いため評価に使わない。
-        let lineupAdviceOpen = false;
-
-        function toggleLineupAdvice() {
-            lineupAdviceOpen = !lineupAdviceOpen;
-            const el = document.getElementById('analysis-lineup-advice');
-            if (el) el.classList.toggle('hidden', !lineupAdviceOpen);
-            if (lineupAdviceOpen) renderLineupAdvice();
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        }
+        // 打順提案は開閉トグルを持たず、打順提案の画面では常時表示する
+        let lineupAdviceOpen = true;
 
         // 自チーム打者の通算ラインを、進行中＋蓄積の全試合から集計する
         // （選手成績と同じ batting ライン方式。長打・犠打失敗は保存値優先、無ければ打席記録から復元）
@@ -24210,28 +24342,53 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 return;
             }
             const roleLabel = { 1: '出塁して上位打線につなぐ', 2: 'チーム最強打者', 3: '残りの上位打者', 4: '残りの最強打者（得点圏打席が最多）', 5: '4番の次を担う長打力', 6: '残りのOPS最上位', 7: 'OPS順', 8: '最弱打者', 9: '第二の1番' };
-            const rows = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(s => adv.slots[s]).map(s => {
-                const slot = adv.slots[s];
-                const p = slot.player;
-                const batsLabel = p.bats ? '（' + escAnalysis(p.bats) + '打）' : '';
-                return '<tr class="hover:bg-slate-50 align-top">'
+            const order = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(s => adv.slots[s]);
+            // 選手名と成績を横並びにした表
+            const rows = order.map(s => {
+                const p = adv.slots[s].player;
+                const batsLabel = p.bats ? '<span class="text-[11px] font-bold text-slate-500">（' + escAnalysis(p.bats) + '打）</span>' : '';
+                const num = 'py-2.5 px-2 text-center font-mono whitespace-nowrap';
+                return '<tr class="hover:bg-slate-50">'
                     + '<td class="py-2.5 px-3 text-center font-extrabold text-slate-700 whitespace-nowrap">' + s + '番</td>'
-                    + '<td class="py-2.5 px-3 whitespace-nowrap"><span class="font-extrabold text-slate-900">' + escAnalysis(p.name) + '</span><span class="text-[11px] text-slate-500">' + batsLabel + '</span>'
-                    + '<span class="block text-[11px] text-slate-500">打席 ' + p.pa + '・打率 ' + fmtRate3(p.rt.avg) + '・OPS ' + fmtRate3(p.rt.ops) + '</span></td>'
-                    + '<td class="py-2.5 px-3"><span class="block text-[11px] font-bold text-slate-400">' + escAnalysis(roleLabel[s]) + '</span>'
-                    + slot.why.map(w => '<span class="block text-[12px] text-slate-700 leading-relaxed">・' + escAnalysis(w) + '</span>').join('') + '</td>'
-                    + '<td class="py-2.5 px-3 text-[12px] text-slate-600 leading-relaxed">' + (slot.runnerUp ? '<span class="font-bold text-slate-700">次点：' + escAnalysis(slot.runnerUp.name) + '</span><span class="block">' + escAnalysis(slot.runnerUp.text) + '</span>' : '―') + '</td>'
+                    + '<td class="py-2.5 px-3 whitespace-nowrap"><span class="font-extrabold text-slate-900">' + escAnalysis(p.name) + '</span>' + batsLabel + '</td>'
+                    + '<td class="' + num + '">' + p.pa + '</td>'
+                    + '<td class="' + num + '">' + fmtRate3(p.rt.avg) + '</td>'
+                    + '<td class="' + num + '">' + fmtRate3(p.rt.obp) + '</td>'
+                    + '<td class="' + num + '">' + fmtRate3(p.rt.slg) + '</td>'
+                    + '<td class="' + num + ' font-bold text-slate-900">' + fmtRate3(p.rt.ops) + '</td>'
+                    + '<td class="' + num + '">' + fmtRate3(p.adjOps) + '</td>'
+                    + '<td class="' + num + '">' + fmtRate3(p.adjObp) + '</td>'
+                    + '<td class="' + num + '">' + fmtRate3(p.rt.iso) + '</td>'
+                    + '<td class="' + num + '">' + fmtPct1(p.rt.bbPct) + '</td>'
+                    + '<td class="' + num + '">' + fmtPct1(p.rt.soPct) + '</td>'
+                    + '<td class="' + num + '">' + (p.sbAtt > 0 ? fmtPct1(p.rt.sbPct) : '―') + '</td>'
                     + '</tr>';
             }).join('');
+            // 表の下に、打順ごとに提案理由を示す
+            const reasonsHtml = '<div class="mt-4"><h4 class="text-[13px] font-extrabold text-slate-900">提案理由</h4>'
+                + '<div class="mt-2 space-y-2">'
+                + order.map(s => {
+                    const slot = adv.slots[s];
+                    const p = slot.player;
+                    const batsLabel = p.bats ? '（' + escAnalysis(p.bats) + '打）' : '';
+                    return '<div class="border border-slate-200 rounded-xl px-3.5 py-3">'
+                        + '<div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"><span class="text-sm font-extrabold text-slate-900">' + s + '番 ' + escAnalysis(p.name) + '</span><span class="text-[11px] text-slate-500">' + batsLabel + '</span>'
+                        + '<span class="text-[11px] font-bold text-slate-500">' + escAnalysis(roleLabel[s]) + '</span></div>'
+                        + '<ul class="mt-1.5 space-y-1">' + slot.why.map(w => '<li class="text-[12px] text-slate-700 leading-relaxed flex gap-1.5"><span class="shrink-0">・</span><span>' + escAnalysis(w) + '</span></li>').join('') + '</ul>'
+                        + (slot.runnerUp ? '<p class="mt-1.5 text-[12px] text-slate-600 leading-relaxed"><span class="font-bold text-slate-700">次点：' + escAnalysis(slot.runnerUp.name) + '</span>　' + escAnalysis(slot.runnerUp.text) + '</p>' : '')
+                        + '</div>';
+                }).join('')
+                + '</div></div>';
             const notesHtml = adv.notes.length ? '<div class="mt-3 space-y-1">' + adv.notes.map(n => '<p class="text-[12px] text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 leading-relaxed">' + escAnalysis(n) + '</p>').join('') + '</div>' : '';
             const memosHtml = adv.memos.length ? '<div class="mt-4"><h4 class="text-[13px] font-extrabold text-slate-900 flex items-center gap-2"><i data-lucide="lightbulb" class="w-4 h-4 text-slate-600"></i>起用メモ</h4><ul class="mt-2 space-y-1.5">' + adv.memos.map(m => '<li class="text-[13px] text-slate-700 leading-relaxed flex gap-1.5"><span class="shrink-0">・</span><span>' + escAnalysis(m) + '</span></li>').join('') + '</ul></div>' : '';
             el.innerHTML = '<div class="p-4">'
                 + '<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h4 class="text-sm font-extrabold text-slate-900">打順提案</h4>'
                 + '<span class="text-[11px] font-bold text-slate-500">対象：打席記録のある自チーム選手 ' + adv.playerCount + '名／チーム平均 OPS ' + fmtRate3(adv.teamRt.ops) + '・出塁率 ' + fmtRate3(adv.teamRt.obp) + '</span></div>'
                 + (adv.filledCount < 9 ? '<p class="mt-2 text-[12px] font-bold text-rose-600">打席記録のある選手が' + adv.playerCount + '名のため、' + adv.filledCount + '番までの提案です。</p>' : '')
-                + '<div class="overflow-x-auto mt-3 border border-slate-200 rounded-xl"><table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[720px]">'
-                + '<thead><tr class="bg-slate-900 text-slate-200 font-semibold"><th class="py-2.5 px-3 text-center">打順</th><th class="py-2.5 px-3">選手</th><th class="py-2.5 px-3">選定根拠（指標と順位）</th><th class="py-2.5 px-3">次点候補と入れ替え条件</th></tr></thead>'
+                + '<div class="overflow-x-auto mt-3 border border-slate-200 rounded-xl"><table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[980px]">'
+                + '<thead><tr class="bg-slate-900 text-slate-200 font-semibold"><th class="py-2.5 px-3 text-center">打順</th><th class="py-2.5 px-3">選手</th><th class="py-2.5 px-2 text-center">打席</th><th class="py-2.5 px-2 text-center">打率</th><th class="py-2.5 px-2 text-center">出塁率</th><th class="py-2.5 px-2 text-center">長打率</th><th class="py-2.5 px-2 text-center">OPS</th><th class="py-2.5 px-2 text-center">補正OPS</th><th class="py-2.5 px-2 text-center">補正出塁率</th><th class="py-2.5 px-2 text-center">ISO</th><th class="py-2.5 px-2 text-center">四球率</th><th class="py-2.5 px-2 text-center">三振率</th><th class="py-2.5 px-2 text-center">盗塁成功率</th></tr></thead>'
                 + '<tbody class="divide-y divide-slate-200">' + rows + '</tbody></table></div>'
+                + reasonsHtml
                 + notesHtml + memosHtml
                 + '<p class="mt-3 text-[11px] text-slate-400 leading-relaxed">編成ルール：打順の価値順は 1＞2＞4＞5＞3＞6＞7＞8＞9。選定は価値順（2→1→4→5→3→6→7→9→8）に行い、OPS・出塁率は補正値＝（打席数×実測値＋100×チーム平均）÷（打席数＋100）でサンプル補正しています。走力は体力測定の30m走（無ければ10m走）ベストで判定し、盗塁は成功率70%以上の選手だけをプラス評価します。得点圏打率・打点は再現性が低いため使っていません。</p>'
                 + '</div>';
@@ -24359,7 +24516,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                         <span class="text-xs font-bold text-slate-500">${escAnalysis(bp.team)}</span>
                     </div>
                     <div>${detailTags.length ? analysisTagsHtml(detailTags, 8, false) : '<span class="text-[11px] text-slate-400">警戒タグはまだ付きません（記録が増えると自動で付きます）</span>'}</div>
-                    <div class="analysis-note" style="margin-top:0"><span class="analysis-note-label">分析</span><p>${escAnalysis('主な傾向は「' + buntBusterMainTendency(bp) + '」です。' + (detailTags.length ? analysisTagNarrative(detailTags, (typeof isOwnTeamName === 'function') ? isOwnTeamName(bp.team) : false) : 'タグが付くほどの記録はまだありません。'))}</p></div>
+                    <div class="analysis-note" style="margin-top:0"><span class="analysis-note-label">分析</span><p>${escAnalysis('主な傾向は「' + buntBusterMainTendency(bp) + '」です。' + (detailTags.length ? '' : 'タグが付くほどの記録はまだありません。'))}</p></div>
+                    ${detailTags.length ? analysisTagNotesHtml(detailTags, (typeof isOwnTeamName === 'function') ? isOwnTeamName(bp.team) : false) : ''}
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                         ${card('バント打席', bp.buntPA + '打席', `犠打${bp.sac}・犠打失敗${bp.sacFail}・バント安打${bp.buntHit}・スリーバント失敗${bp.buntSO}`)}
                         ${card('バント見逃し割合', fmtAnalysisPct(bp.buntTakeBall + bp.buntTakeStrike, bp.buntPitches), `見逃し球${bp.buntTakeBall + bp.buntTakeStrike}／関連球${bp.buntPitches}（ボール${bp.buntTakeBall}・見逃しS${bp.buntTakeStrike}）`)}
@@ -24622,12 +24780,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             if (tbody) {
                 tbody.innerHTML = pitchers.length === 0
                     ? analysisEmptyRow(12, '投球記録がある投手はいません。')
-                    : pitchers.map(p => `
-                        <tr class="hover:bg-slate-50">
+                    : pitchers.map((p, idx) => { const sr = p.total > 0 ? (p.called + p.swing + p.foul) / p.total : 0; return `
+                        <tr class="hover:bg-slate-100 ${idx % 2 ? 'bg-slate-50' : ''}">
                             <td class="py-2.5 px-3 font-sans font-bold text-slate-800">${playerColorDotByName(p.name)}${escAnalysis(p.name)}${analysisPitcherTagsHtml(p.name, p.team, 3)}</td>
                             <td class="py-2.5 px-3 font-sans text-xs text-slate-600">${escAnalysis(p.team)}</td>
                             <td class="py-2.5 px-2 text-center font-bold">${p.total}</td>
-                            <td class="py-2.5 px-2 text-center font-extrabold text-slate-900">${fmtAnalysisPct(p.called + p.swing + p.foul, p.total)}${pitcherStrikeTierShort(p)}</td>
+                            <td class="py-2.5 px-2 text-center"><span class="block font-extrabold text-slate-900">${fmtAnalysisPct(p.called + p.swing + p.foul, p.total)}</span><span class="relative block mt-1 h-1.5 w-20 max-w-full mx-auto bg-slate-200 rounded-full"><span class="block h-full bg-slate-700 rounded-full" style="width:${Math.round(sr * 100)}%"></span><span style="position:absolute;top:-2px;height:10px;width:2px;background:#f43f5e;left:66%"></span></span>${pitcherStrikeTierShort(p)}</td>
                             <td class="py-2.5 px-2 text-center">${fmtAnalysisPct(p.firstStrikes, p.firstTotal)}</td>
                             <td class="py-2.5 px-2 text-center">${fmtAnalysisPct(p.ball, p.total)}</td>
                             <td class="py-2.5 px-2 text-center">${fmtAnalysisPct(p.called, p.total)}</td>
@@ -24636,7 +24794,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                             <td class="py-2.5 px-2 text-center">${pitcherCountGroupStrikeText(p, ['1-0', '2-0', '3-0', '2-1', '3-1'])}</td>
                             <td class="py-2.5 px-2 text-center">${pitcherCountGroupStrikeText(p, ['0-1', '0-2', '1-2'])}</td>
                             <td class="py-2.5 px-3 font-sans text-xs font-bold text-slate-700">${escAnalysis(pitcherFirstKindText(p))}</td>
-                        </tr>`).join('');
+                        </tr>`; }).join('');
             }
             const sel = document.getElementById('analysis-pitcher-select');
             if (sel) {
@@ -24663,9 +24821,61 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 el.innerHTML = '<p class="text-xs text-slate-400 italic py-3 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">投球記録がある投手がいません。</p>';
                 return;
             }
-            const rows = ANALYSIS_COUNT_KEYS.map(c => {
-                const d = p.byCount[c];
-                return `<tr class="${d.total > 0 ? '' : 'text-slate-400'}"><td class="py-2 px-3 text-center font-bold">${c}</td><td class="py-2 px-2 text-center">${d.total}</td><td class="py-2 px-2 text-center">${d.ball}</td><td class="py-2 px-2 text-center">${d.called}</td><td class="py-2 px-2 text-center">${d.swing}</td><td class="py-2 px-2 text-center">${d.foul}</td><td class="py-2 px-3 text-center font-bold">${fmtAnalysisPct(d.strikes, d.total)}</td></tr>`;
+            // カウント別ストライク率は、まずボール数×ストライク数のマトリクスで
+            // 全体像を掴めるようにし、その下に有利／平行／不利でグループ化した
+            // 内訳表を置く。マトリクスのセルはストライク率で濃淡を付ける。
+            const srCellStyle = (d) => {
+                if (!d || !d.total) return 'background:#f8fafc;color:#cbd5e1';
+                const r = d.strikes / d.total;
+                if (r >= 0.70) return 'background:#1e293b;color:#ffffff';
+                if (r >= 0.66) return 'background:#334155;color:#ffffff';
+                if (r >= 0.60) return 'background:#64748b;color:#ffffff';
+                if (r >= 0.50) return 'background:#cbd5e1;color:#1e293b';
+                return 'background:#f1f5f9;color:#be123c';
+            };
+            const matrixRows = [0, 1, 2, 3].map(b => {
+                const cells = [0, 1, 2].map(s => {
+                    const d = p.byCount[b + '-' + s];
+                    const rate = d && d.total ? fmtAnalysisPct(d.strikes, d.total) : '―';
+                    const cnt = d && d.total ? d.total + '球' : '0球';
+                    return `<td style="${srCellStyle(d)}" class="rounded-lg px-2 py-2.5 text-center align-middle"><span class="block text-[10px] font-bold opacity-70">${b}-${s}</span><span class="block text-base sm:text-lg font-extrabold leading-tight">${rate}</span><span class="block text-[10px] font-bold opacity-70">${cnt}</span></td>`;
+                }).join('');
+                return `<tr><th class="rounded-lg px-2 py-2.5 text-center bg-slate-100 text-slate-600 font-extrabold whitespace-nowrap">ボール ${b}</th>${cells}</tr>`;
+            }).join('');
+            const matrixHtml = `<div class="overflow-x-auto">
+                        <table class="w-full text-xs sm:text-sm min-w-[430px]" style="border-collapse:separate;border-spacing:3px">
+                            <thead><tr class="text-slate-500 font-bold"><th class="py-1 px-2 text-center">B ＼ S</th><th class="py-1 px-2 text-center">ストライク 0</th><th class="py-1 px-2 text-center">ストライク 1</th><th class="py-1 px-2 text-center">ストライク 2</th></tr></thead>
+                            <tbody>${matrixRows}</tbody>
+                        </table>
+                    </div>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">縦がボール数、横がストライク数です。セルの濃淡はストライク率の高さ（濃いほど高い）を表します。66%が甲子園基準、70%が目標です。</p>`;
+            // 内訳表はカウントの性質でグループ化し、グループ見出しに合計と率を出す
+            const countGroups = [
+                { label: '初球', keys: ['0-0'] },
+                { label: '投手有利（ストライク先行）', keys: ['0-1', '0-2', '1-2'] },
+                { label: '平行', keys: ['1-1', '2-2', '3-2'] },
+                { label: '打者有利（ボール先行）', keys: ['1-0', '2-0', '3-0', '2-1', '3-1'] }
+            ];
+            const dotRow = (n, max) => Array.from({ length: max }, (_, i) => `<span class="${i < n ? 'text-slate-700' : 'text-slate-300'}">●</span>`).join('');
+            const rows = countGroups.map(g => {
+                let gt = 0, gs = 0;
+                g.keys.forEach(c => { const d = p.byCount[c]; gt += d.total || 0; gs += d.strikes || 0; });
+                const body = g.keys.map((c, idx) => {
+                    const d = p.byCount[c];
+                    const rate = d.total ? d.strikes / d.total : null;
+                    const barW = rate == null ? 0 : Math.round(rate * 100);
+                    const rateCls = rate == null ? 'text-slate-300' : (rate >= 0.66 ? 'text-slate-900' : (rate >= 0.50 ? 'text-slate-700' : 'text-rose-600'));
+                    return `<tr class="${idx % 2 ? 'bg-slate-50' : ''}${d.total > 0 ? '' : ' opacity-40'}">`
+                        + `<td class="py-2.5 px-3 text-center"><span class="block font-extrabold text-sm text-slate-900">${c}</span><span class="block text-[9px] leading-none mt-1 whitespace-nowrap"><span class="font-bold text-slate-400">B</span>${dotRow(Number(c[0]), 4)}<span class="font-bold text-slate-400 ml-1.5">S</span>${dotRow(Number(c[2]), 3)}</span></td>`
+                        + `<td class="py-2.5 px-2 text-center font-bold">${d.total}</td>`
+                        + `<td class="py-2.5 px-2 text-center">${d.ball}</td>`
+                        + `<td class="py-2.5 px-2 text-center">${d.called}</td>`
+                        + `<td class="py-2.5 px-2 text-center">${d.swing}</td>`
+                        + `<td class="py-2.5 px-2 text-center">${d.foul}</td>`
+                        + `<td class="py-2.5 px-3"><span class="block text-center font-extrabold ${rateCls}">${fmtAnalysisPct(d.strikes, d.total)}</span><span class="relative block mt-1 h-1.5 w-20 max-w-full mx-auto bg-slate-200 rounded-full overflow-visible"><span class="block h-full bg-slate-700 rounded-full" style="width:${barW}%"></span><span style="position:absolute;top:-2px;height:10px;width:2px;background:#f43f5e;left:66%"></span></span></td>`
+                        + `</tr>`;
+                }).join('');
+                return `<tr class="bg-slate-100"><td colspan="7" class="py-1.5 px-3 text-[11px] font-extrabold text-slate-600">${g.label}<span class="font-bold text-slate-500">（${gt}球・ストライク率 ${fmtAnalysisPct(gs, gt)}）</span></td></tr>` + body;
             }).join('');
             el.innerHTML = `
                 <div class="space-y-3">
@@ -24676,13 +24886,14 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                     </div>
                     <div>${analysisPitcherTagsHtml(p.name, p.team, 6)}</div>
                     ${pitcherStrikeTierHtml(p)}
+                    ${matrixHtml}
                     <div class="overflow-x-auto border border-slate-200 rounded-xl">
                         <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[640px]">
                             <thead><tr class="bg-slate-900 text-slate-200 font-semibold"><th class="py-2 px-3 text-center">カウント (B-S)</th><th class="py-2 px-2 text-center">投球数</th><th class="py-2 px-2 text-center">ボール</th><th class="py-2 px-2 text-center">見逃し</th><th class="py-2 px-2 text-center">空振り</th><th class="py-2 px-2 text-center">ファウル</th><th class="py-2 px-3 text-center">ストライク率</th></tr></thead>
                             <tbody class="divide-y divide-slate-200 font-mono">${rows}</tbody>
                         </table>
                     </div>
-                    <p class="text-[11px] text-slate-500">初球の内訳：ボール${p.firstKinds.ball}・見逃し${p.firstKinds.called}・空振り${p.firstKinds.swing}・ファウル${p.firstKinds.foul}（対象${p.firstTotal}打席）。初球ストライク率は参考値で、判定は全体ストライク率を主軸にしています。</p>
+                    <p class="text-[11px] text-slate-500">ストライク率のバーの目盛り（赤）は甲子園基準の66%です。初球の内訳：ボール${p.firstKinds.ball}・見逃し${p.firstKinds.called}・空振り${p.firstKinds.swing}・ファウル${p.firstKinds.foul}（対象${p.firstTotal}打席）。初球ストライク率は参考値で、判定は全体ストライク率を主軸にしています。</p>
                 </div>`;
         }
 
