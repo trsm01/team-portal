@@ -12135,7 +12135,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             if (sel) {
                 const years = collectSettingsYears();
                 sel.innerHTML = '<option value="__add__">年度を追加</option>' + years.map(y => '<option value="' + y + '">' + y + '年度</option>').join('');
-                sel.value = (selectedFiscalYear && years.indexOf(selectedFiscalYear) !== -1) ? String(selectedFiscalYear) : (years.length ? String(years[0]) : '__add__');
+                const baseYear = currentFiscalYearDefault();
+                sel.value = years.indexOf(baseYear) !== -1 ? String(baseYear) : (years.length ? String(years[0]) : '__add__');
             }
             const wrap = document.getElementById('settings-year-new-wrap');
             if (wrap) wrap.classList.toggle('hidden', !(sel && sel.value === '__add__'));
@@ -24315,7 +24316,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             for (let y = base + 1; y >= base - 6; y--) years.push(y);
             if (selectedFiscalYear && years.indexOf(selectedFiscalYear) === -1) years.unshift(selectedFiscalYear);
             sel.innerHTML = years.map(y => '<option value="' + y + '">' + y + '年度</option>').join('');
-            sel.value = String(selectedFiscalYear || base);
+            sel.value = String(base);
         }
 
         // パスワード欄に、その年度の正しいパスワードを入れた状態にする
@@ -24381,7 +24382,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             for (let y = base + 1; y >= base - 6; y--) years.push(y);
             if (selectedFiscalYear && years.indexOf(selectedFiscalYear) === -1) years.unshift(selectedFiscalYear);
             const current = parseInt(sel.value, 10);
-            const target = (!isNaN(current) && years.indexOf(current) !== -1) ? current : (selectedFiscalYear || base);
+            const target = (!isNaN(current) && years.indexOf(current) !== -1) ? current : base;
             sel.innerHTML = years.map(y => '<option value="' + y + '">' + y + '年度</option>').join('');
             sel.value = String(target);
             syncSettingsParentPassField();
@@ -24664,7 +24665,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 for (let y = base + 1; y >= base - 6; y--) years.push(y);
                 if (selectedFiscalYear && years.indexOf(selectedFiscalYear) === -1) years.unshift(selectedFiscalYear);
                 sel.innerHTML = '<option value="">年度を選択してください</option>' + years.map(y => '<option value="' + y + '">' + y + '年度</option>').join('');
-                sel.value = selectedFiscalYear ? String(selectedFiscalYear) : '';
+                sel.value = String(base);
             }
             openModal('modal-year-select');
             if (typeof lucide !== 'undefined') lucide.createIcons();
