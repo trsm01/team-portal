@@ -438,6 +438,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         #analysis-print-area .ap-title { font-size: 14.5px; font-weight: 800; color: #0f172a; }
         #analysis-print-area .ap-meta { font-size: 9.5px; font-weight: 700; color: #64748b; margin-top: 2px; }
         #analysis-print-area .ap-section { margin-bottom: 8px; }
+        /* 攻守両方を印刷するときは、2つ目以降の面を必ず新しいページから始める */
+        #analysis-print-area .ap-section-newpage { break-before: page; page-break-before: always; }
         #analysis-print-area .ap-section-head { font-size: 12px; font-weight: 800; color: #0f172a; border-left: 4px solid #0f766e; padding-left: 6px; margin-bottom: 5px; }
         #analysis-print-area .ap-cols { column-count: 2; column-gap: 8px; }
         #analysis-print-area .ap-player { border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; margin-bottom: 6px; break-inside: avoid; page-break-inside: avoid; }
@@ -1000,10 +1002,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
     <!-- ================= APP SCREEN 1: ホーム画面 ================= -->
     <div id="screen-home" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
-        <div class="text-center">
-            <img data-team-logo alt="Showa BASEBALL TEAM ロゴ" class="team-logo-img logo-home-hero">
-            <div class="home-hero-rule" aria-hidden="true"></div>
-        </div>
 
         <!-- 保護者ログイン時の案内（お子さまの表示範囲） -->
         <div id="home-parent-banner" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-5 flex-col sm:flex-row sm:items-center gap-4">
@@ -1322,6 +1320,24 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
     <!-- ================= APP SCREEN 2: チーム設定画面 ================= -->
     <div id="screen-team-settings" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <!-- チーム設定はまず年度を選ぶ。プルダウン最上部の「年度を追加」は自由入力（半角数字・西暦のみ） -->
+        <div id="settings-year-gate" class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2"><i data-lucide="calendar" class="w-4 h-4 text-slate-500"></i>年度を選択</h3>
+            <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1.5" for="settings-year-dropdown">年度（西暦）</label>
+                <select id="settings-year-dropdown" onchange="onSettingsYearGateChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-700 bg-white"></select>
+            </div>
+            <div id="settings-year-new-wrap" class="hidden">
+                <label class="block text-xs font-bold text-slate-500 mb-1.5" for="settings-year-new-input">追加する年度（半角数字・西暦のみ）</label>
+                <input type="text" id="settings-year-new-input" inputmode="numeric" autocomplete="off" placeholder="例：2027" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmSettingsYearGate();}" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-800">
+            </div>
+            <button onclick="confirmSettingsYearGate()" class="w-full px-5 py-2.5 text-sm font-extrabold bg-slate-800 hover:bg-slate-700 text-white rounded-lg shadow-sm transition">この年度の設定へ進む</button>
+        </div>
+        <div id="settings-year-content" class="hidden space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-sm font-extrabold text-slate-800">対象年度：<span id="settings-content-year-label"></span></p>
+                <button onclick="showSettingsYearGate()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold transition">年度を選び直す</button>
+            </div>
         <!-- チーム名変更・保護者パスワード・選手登録を同じ枠に並列で配置する -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -1351,17 +1367,26 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             </div>
             <p class="text-[11px] text-slate-500 leading-relaxed mt-5 pt-4 border-t border-slate-100">変更は、このページを離れるときに確認してから反映されます。</p>
         </div>
+        </div>
     </div>
 
     <!-- ================= APP SCREEN 2b: 選手登録画面（チーム設定から遷移） ================= -->
     <div id="screen-player-register" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                <i data-lucide="user-plus" class="w-5 h-5 text-slate-600"></i>選手登録
-            </h2>
-            <button onclick="navigateApp('team-settings')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i>チーム設定に戻る
-            </button>
+            <div class="flex items-center gap-3">
+                <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="user-plus" class="w-5 h-5 text-slate-600"></i>選手登録
+                </h2>
+                <span id="register-year-label" class="text-xs font-bold text-slate-500"></span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="updatePlayerRegister()" class="js-register-update-btn flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold transition shadow-sm opacity-40 pointer-events-none" disabled>
+                    <i data-lucide="save" class="w-4 h-4"></i>更新
+                </button>
+                <button onclick="navigateApp('team-settings')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>チーム設定に戻る
+                </button>
+            </div>
         </div>
 
         <!-- 選手一覧・登録カード -->
@@ -1406,6 +1431,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                     <tbody id="settings-players-tbody" class="divide-y divide-slate-200"></tbody>
                 </table>
             </div>
+            <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
+                <p class="text-[11px] text-slate-500">変更したら「更新」を押してください。</p>
+                <button onclick="updatePlayerRegister()" class="js-register-update-btn flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-extrabold transition shadow-sm opacity-40 pointer-events-none" disabled>
+                    <i data-lucide="save" class="w-4 h-4"></i>更新
+                </button>
+            </div>
         </div>
     </div>
 
@@ -1439,6 +1470,22 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end gap-2">
                 <button onclick="discardSettingsAndLeave()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-lg transition">いいえ</button>
                 <button onclick="applySettingsAndLeave()" class="px-4 py-2 text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition">はい</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 選手登録：未更新のまま離れようとしたときのポップアップ（更新するまで移動できない） -->
+    <div id="modal-register-update-required" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4" style="z-index:70">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-3.5">
+                <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="save" class="w-5 h-5"></i>変更が未保存です</h3>
+            </div>
+            <div class="p-5 text-sm">
+                <p class="text-slate-700 leading-relaxed">選手登録に変更があります。移動する前に「更新」ボタンを押してください。</p>
+            </div>
+            <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end gap-2">
+                <button onclick="closeRegisterUpdateRequired()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-lg transition">画面にとどまる</button>
+                <button onclick="updatePlayerRegisterAndLeave()" class="px-4 py-2 text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition">更新して移動する</button>
             </div>
         </div>
     </div>
@@ -2173,11 +2220,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         <!-- 分析の分岐：自チーム分析 ／ 他チーム分析 -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-2 grid grid-cols-2 gap-2" role="tablist" aria-label="分析の対象">
             <button type="button" id="btn-analysis-branch-own" onclick="switchScoreAnalysisBranch('own')" role="tab" aria-selected="true" class="flex items-center justify-center gap-2 px-3 py-3 rounded-lg text-sm font-extrabold transition bg-slate-800 text-white shadow-sm">
-                <i data-lucide="shield" class="w-4 h-4 shrink-0"></i>
                 <span class="text-left leading-tight">自チーム分析</span>
             </button>
             <button type="button" id="btn-analysis-branch-opp" onclick="switchScoreAnalysisBranch('opp')" role="tab" aria-selected="false" class="flex items-center justify-center gap-2 px-3 py-3 rounded-lg text-sm font-extrabold transition bg-slate-100 text-slate-600 hover:bg-slate-200">
-                <i data-lucide="swords" class="w-4 h-4 shrink-0"></i>
                 <span class="text-left leading-tight">他チーム分析</span>
             </button>
         </div>
@@ -2198,11 +2243,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         <!-- 分析の面：攻撃面 ／ 守備面（自チーム・他チーム共通） -->
         <div id="analysis-side-tabs" class="bg-white rounded-xl shadow-sm border border-slate-200 p-2 grid grid-cols-2 gap-2" role="tablist" aria-label="分析の面（攻撃面・守備面）">
             <button type="button" id="btn-analysis-side-offense" onclick="switchScoreAnalysisSide('offense')" role="tab" aria-selected="true" class="flex items-center justify-center gap-2 px-3 py-3 rounded-lg text-sm font-extrabold transition bg-slate-800 text-white shadow-sm">
-                <i data-lucide="sword" class="w-4 h-4 shrink-0"></i>
+                <svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 shrink-0" aria-hidden="true"><path d="M3 19 L4.3 18.6 L9.8 13.1 L13.3 8.1 Q16.4 7.6 15.9 10.7 L10.9 14.2 L5.4 19.7 L5 21 Z"/></svg>
                 <span class="text-left leading-tight">攻撃面</span>
             </button>
             <button type="button" id="btn-analysis-side-defense" onclick="switchScoreAnalysisSide('defense')" role="tab" aria-selected="false" class="flex items-center justify-center gap-2 px-3 py-3 rounded-lg text-sm font-extrabold transition bg-slate-100 text-slate-600 hover:bg-slate-200">
-                <i data-lucide="shield" class="w-4 h-4 shrink-0"></i>
+                <svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 shrink-0" aria-hidden="true"><path d="M8 20.5 L7.4 14.4 C5.2 15.3 3.3 13.9 3.4 11.6 C3.5 9.6 5.5 8.5 7.2 9.3 C7.7 9.6 7.9 9.9 7.7 10.4 C7.3 7.4 7.9 4.9 9.1 4.7 C10.3 4.5 10.9 6.9 10.8 10 C10.9 7.3 11.6 4.2 13 4.1 C14.4 4 15 6.7 14.9 10 C15 7.5 15.6 5 16.8 4.9 C18 4.8 18.6 7.1 18.5 10 C18.6 8.2 19.1 6.7 20 6.8 C20.9 6.9 21.2 8.7 21 10.6 C20.7 13.9 20.2 17.1 19.6 20.5 Z"/></svg>
                 <span class="text-left leading-tight">守備面</span>
             </button>
         </div>
@@ -4326,12 +4371,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         </div>
     </div>
 
-    <!-- 年度選択モーダル（ログイン後に表示。選んだ年度の1〜3年生だけを表示する） -->
+    <!-- 年度選択モーダル（ログイン後に表示。年度を選ぶまで閉じられない。選んだ年度の1〜3年生だけを表示する） -->
     <div id="modal-year-select" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full overflow-hidden">
             <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
                 <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="calendar" class="w-4 h-4 text-slate-300"></i>年度を選択</h3>
-                <button onclick="closeYearSelectModal()"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <div class="p-5 space-y-4 text-sm text-slate-700 leading-relaxed">
                 <div>
@@ -4340,7 +4384,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 </div>
             </div>
             <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end space-x-2">
-                <button onclick="closeYearSelectModal()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-lg transition">キャンセル</button>
                 <button onclick="confirmYearSelection()" class="px-5 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white rounded-lg shadow-xs transition">この年度で表示</button>
             </div>
         </div>
@@ -4814,7 +4857,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                     </button>
                     <button type="button" data-print-choice="both" role="radio" aria-checked="false" onclick="setAnalysisPrintChoice('both')" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-sm font-extrabold transition text-left border-slate-200 bg-white text-slate-600 hover:bg-slate-50">
                         <span class="ap-choice-dot"></span>
-                        <span class="leading-tight">両方（攻撃面＋守備面）<span class="block text-[11px] font-bold text-slate-500 mt-0.5">攻撃面・守備面の順に続けて出力します</span></span>
+                        <span class="leading-tight">両方（攻撃面＋守備面）<span class="block text-[11px] font-bold text-slate-500 mt-0.5">攻撃面と守備面を、ページを分けて出力します</span></span>
                     </button>
                 </div>
                 <p class="text-[11px] text-slate-500 leading-relaxed">A4縦で、1チーム分の選手別分析（名前 → タグ → 分析）を出力します。</p>
@@ -6146,6 +6189,14 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         }
 
         function goBackScreen() {
+            // 選手登録で変更したら、戻る前に「更新」ボタンを押させる
+            if (!settingsLeaveBypass && navCurrentScreen === 'player-register' && registerPageDirty()) {
+                const peekBack = navHistoryStack[navHistoryStack.length - 1];
+                if (!peekBack || peekBack.screen !== 'player-register') {
+                    openRegisterUpdateRequired(function () { goBackScreen(); });
+                    return;
+                }
+            }
             // チーム設定エリアから「戻る」で離れる場合も、変更点があれば確認する
             // （戻り先が設定エリア内なら確認しない）
             if (!settingsLeaveBypass && isSettingsAreaScreen(navCurrentScreen) && settingsSession) {
@@ -6205,6 +6256,13 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         }
 
         function navigateApp(screenName) {
+            const prevScreenForNav = navCurrentScreen;
+            // 選手登録で変更したら、離れる前に「更新」ボタンを押させる。
+            // 未更新のままでは、チーム設定への移動も含めて一切移動できない。
+            if (!settingsLeaveBypass && navCurrentScreen === 'player-register' && screenName !== 'player-register' && registerPageDirty()) {
+                openRegisterUpdateRequired(function () { navigateApp(screenName); });
+                return;
+            }
             // チーム設定エリア（チーム設定／選手登録）を離れるときに未反映の変更点が
             // あれば、確認ポップアップを出して遷移を保留する。「はい」でのみ反映される。
             // エリア内の移動（チーム設定⇔選手登録）では確認しない。
@@ -6216,6 +6274,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                     return;
                 }
                 settingsSession = null; // 変更点が無ければセッションを静かに終える
+                registerPageSnapshot = null;
             }
             // 保護者ログインでは、お子さまの成績・チーム成績・体力測定（お子さまのみ）以外は開けない。
             // スコア入力・分析・他チーム情報は他の部員の個人情報を含むためホームへ戻す。
@@ -6280,12 +6339,17 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 document.getElementById('screen-team-settings').classList.remove('hidden');
                 if (headerControls) headerControls.classList.add('hidden');
                 if (!settingsSession) startSettingsSession();
+                // 設定エリアの外から開いたときは、まず年度選択から始める。
+                // エリア内（選手登録）から戻ったときは年度選択を挟まない。
+                if (!isSettingsAreaScreen(prevScreenForNav)) showSettingsYearGate(); else showSettingsContent();
                 renderTeamSettingsScreen();
             } else if (screenName === 'player-register') {
                 document.getElementById('screen-player-register').classList.remove('hidden');
                 if (headerControls) headerControls.classList.add('hidden');
                 if (!settingsSession) startSettingsSession();
+                if (prevScreenForNav !== 'player-register') registerPageSnapshot = JSON.stringify(globalTeamRosters);
                 renderTeamSettingsScreen();
+                refreshRegisterUpdateButtons();
             } else if (screenName === 'player-stats') {
                 document.getElementById('screen-player-stats').classList.remove('hidden');
                 if (headerControls) headerControls.classList.add('hidden');
@@ -12036,6 +12100,170 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             navigateApp('player-register');
         }
 
+        // ===== チーム設定：年度選択ゲート =====
+        // チーム設定を開いたら、まず年度を選ぶ。選んだ年度の選手情報（選手登録）と
+        // 保護者ログインパスワードを設定する画面へ進む。
+        let settingsYearGatePassed = false;
+
+        // 年度プルダウンに出す年度一覧（既定の範囲＋選択中年度＋パスワード設定済み年度
+        // ＋名簿の入学年度から在学年度として現れる年度）を新しい順に並べる
+        function collectSettingsYears() {
+            const set = new Set();
+            const base = currentFiscalYearDefault();
+            for (let y = base + 1; y >= base - 6; y--) set.add(y);
+            if (selectedFiscalYear) set.add(selectedFiscalYear);
+            try {
+                Object.keys(loadParentPasswords()).forEach(k => {
+                    const y = parseInt(k, 10);
+                    if (y >= 1950 && y <= 2100) set.add(y);
+                });
+            } catch (e) { /* 読めなくても既定の範囲で続行 */ }
+            try {
+                const own = globalTeamRosters && globalTeamRosters[getOwnTeamKey()];
+                ((own && own.players) || []).forEach(pl => {
+                    const ey = parseInt(pl && pl.entryYear, 10);
+                    if (ey >= 1950 && ey <= 2100) { set.add(ey); set.add(ey + 1); set.add(ey + 2); }
+                });
+            } catch (e) { /* 同上 */ }
+            return Array.from(set).sort((a, b) => b - a);
+        }
+
+        // 年度選択ゲートを表示する（最上部の選択肢が「年度を追加」）
+        function showSettingsYearGate() {
+            settingsYearGatePassed = false;
+            const sel = document.getElementById('settings-year-dropdown');
+            if (sel) {
+                const years = collectSettingsYears();
+                sel.innerHTML = '<option value="__add__">年度を追加</option>' + years.map(y => '<option value="' + y + '">' + y + '年度</option>').join('');
+                sel.value = (selectedFiscalYear && years.indexOf(selectedFiscalYear) !== -1) ? String(selectedFiscalYear) : (years.length ? String(years[0]) : '__add__');
+            }
+            const wrap = document.getElementById('settings-year-new-wrap');
+            if (wrap) wrap.classList.toggle('hidden', !(sel && sel.value === '__add__'));
+            const gate = document.getElementById('settings-year-gate');
+            const content = document.getElementById('settings-year-content');
+            if (gate) gate.classList.remove('hidden');
+            if (content) content.classList.add('hidden');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        // 年度が決まったら設定コンテンツ（チーム名・保護者パス・選手登録）を表示する
+        function showSettingsContent() {
+            settingsYearGatePassed = true;
+            const gate = document.getElementById('settings-year-gate');
+            const content = document.getElementById('settings-year-content');
+            if (gate) gate.classList.add('hidden');
+            if (content) content.classList.remove('hidden');
+            const label = document.getElementById('settings-content-year-label');
+            if (label) label.textContent = selectedFiscalYear ? (selectedFiscalYear + '年度') : '';
+            const rlabel = document.getElementById('register-year-label');
+            if (rlabel) rlabel.textContent = selectedFiscalYear ? (selectedFiscalYear + '年度') : '';
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        // 「年度を追加」を選んだときだけ自由入力欄を出す
+        function onSettingsYearGateChange() {
+            const sel = document.getElementById('settings-year-dropdown');
+            const wrap = document.getElementById('settings-year-new-wrap');
+            const isAdd = !!(sel && sel.value === '__add__');
+            if (wrap) wrap.classList.toggle('hidden', !isAdd);
+            if (isAdd) {
+                const inp = document.getElementById('settings-year-new-input');
+                if (inp) inp.focus();
+            }
+        }
+
+        // 年度を確定して、その年度の設定画面へ進む
+        function confirmSettingsYearGate() {
+            const sel = document.getElementById('settings-year-dropdown');
+            let year = null;
+            if (sel && sel.value === '__add__') {
+                const inp = document.getElementById('settings-year-new-input');
+                const raw = inp ? String(inp.value == null ? '' : inp.value).trim() : '';
+                if (!/^[0-9]{4}$/.test(raw)) {
+                    showToast('年度は半角数字4桁（西暦）で入力してください', 'warning');
+                    if (inp) inp.focus();
+                    return;
+                }
+                year = parseInt(raw, 10);
+            } else if (sel) {
+                year = parseInt(sel.value, 10);
+            }
+            if (!year || isNaN(year) || year < 1950 || year > 2100) {
+                showToast('年度を選択してください', 'warning');
+                return;
+            }
+            setFiscalYear(year);
+            if (!settingsSession) startSettingsSession();
+            renderTeamSettingsScreen();
+            // 保護者パスワードの設定年度も、選んだ年度に合わせる
+            const passSel = document.getElementById('settings-parent-pass-year');
+            if (passSel) {
+                passSel.value = String(year);
+                try { syncSettingsParentPassField(); } catch (e) { /* 同期できなくても続行 */ }
+            }
+            showSettingsContent();
+            showToast(year + '年度の設定を表示します', 'success');
+        }
+
+        // ===== 選手登録：「更新」ボタンを押すまで離れられない =====
+        // 選手登録画面を開いた時点の名簿控え。現在の名簿と違えば「未更新」。
+        let registerPageSnapshot = null;
+        let pendingRegisterLeaveAction = null;
+
+        function registerPageDirty() {
+            if (registerPageSnapshot == null) return false;
+            try { return JSON.stringify(globalTeamRosters) !== registerPageSnapshot; } catch (e) { return false; }
+        }
+
+        // 「更新」ボタンの有効／無効を未更新かどうかで切り替える
+        function refreshRegisterUpdateButtons() {
+            const dirty = registerPageDirty();
+            document.querySelectorAll('.js-register-update-btn').forEach(btn => {
+                btn.disabled = !dirty;
+                btn.classList.toggle('opacity-40', !dirty);
+                btn.classList.toggle('pointer-events-none', !dirty);
+            });
+        }
+
+        // 「更新」ボタン：名簿を確定し、この画面の控えを取り直す。
+        // 設定セッションの控えも進めるため、離脱時の確認で二重に聞かれることはない。
+        function updatePlayerRegister() {
+            if (!registerPageDirty()) { showToast('変更はありません', 'info'); return; }
+            settingsSessionCommitting = true;
+            try { saveTeamRosters(); } finally { settingsSessionCommitting = false; }
+            if (settingsSession) {
+                settingsSession.pendingRenames.forEach(r => {
+                    try { propagatePlayerRenameToPhysical(r.teamKey, r.oldName, r.newName); } catch (e) { /* 付け替え失敗でも更新は続行 */ }
+                });
+                settingsSession.pendingRenames = [];
+                settingsSession.rostersSnapshot = JSON.stringify(globalTeamRosters);
+            }
+            registerPageSnapshot = JSON.stringify(globalTeamRosters);
+            refreshRegisterUpdateButtons();
+            showToast('選手登録を更新しました', 'success');
+        }
+
+        function openRegisterUpdateRequired(action) {
+            pendingRegisterLeaveAction = action || null;
+            openModal('modal-register-update-required');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        // ポップアップで「画面にとどまる」：移動せず、更新ボタンで更新してもらう
+        function closeRegisterUpdateRequired() {
+            pendingRegisterLeaveAction = null;
+            closeModal('modal-register-update-required');
+        }
+
+        // ポップアップで「更新して移動する」：更新を確定してから保留中の移動を実行する
+        function updatePlayerRegisterAndLeave() {
+            closeModal('modal-register-update-required');
+            updatePlayerRegister();
+            const fn = pendingRegisterLeaveAction;
+            pendingRegisterLeaveAction = null;
+            if (fn) fn();
+        }
+
         // チーム設定の選手一覧で、選択中の年度の対象外の選手も表示するか
         // （入学年度の修正や卒業生の確認のために切り替えられるようにする）
         let settingsShowAllYears = false;
@@ -12134,6 +12362,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 `;
                 tbody.appendChild(tr);
             });
+            try { refreshRegisterUpdateButtons(); } catch (e) { /* 未初期化時は無視 */ }
         }
 
         // チーム名の入力は下書きとして保持し、設定エリアを離れるときの確認で反映する
@@ -21992,7 +22221,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         // ---------- 選手別分析の印刷（A4縦・1チーム分まとめて） ----------
         // 印刷ボタンを押すとポップアップが開き、攻撃面／守備面／両方のどれを
         // 印刷するか選んでから印刷する。シートは面ごとに組み立て、選んだ面の
-        // タグと分析文だけを載せる（両方を選ぶと攻撃面・守備面の順に出力する）。
+        // タグと分析文だけを載せる（両方を選ぶと攻撃面・守備面の順に、
+        // 面ごとにページを分けて出力する）。
         // 記録に登場したのにその面のタグが付かなかった選手も、各面の末尾に
         // 「タグなし」として名前を載せる（未出場の名簿選手は集計に現れないため対象外）。
         let analysisPrintMode = null; // 直近に選んだ印刷の面（offense/defense/both）。未選択なら表示中の面を使う
@@ -22063,7 +22293,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                     + '<div class="analysis-note"><span class="analysis-note-label">分析</span><p>' + escAnalysis(analysisTagNarrative(tags)) + '</p></div>'
                     + '</div>';
             };
-            const sections = sides.map(s => {
+            const sections = sides.map((s, idx) => {
                 const cats = ANALYSIS_SIDE_CATS[s] || [];
                 const withTags = [];
                 const without = [];
@@ -22072,7 +22302,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                     if (sideTags.length) withTags.push({ e: e, tags: sideTags });
                     else without.push(e);
                 });
-                let html = '<div class="ap-section"><div class="ap-section-head">' + (s === 'defense' ? '守備面' : '攻撃面') + '（タグ付き' + withTags.length + '名）</div>';
+                let html = '<div class="ap-section' + (idx > 0 ? ' ap-section-newpage' : '') + '"><div class="ap-section-head">' + (s === 'defense' ? '守備面' : '攻撃面') + '（タグ付き' + withTags.length + '名）</div>';
                 html += '<div class="ap-cols">' + withTags.map(w => cardHtml(w.e, w.tags)).join('') + '</div>';
                 if (without.length) {
                     const names = without.map(e => {
@@ -24433,8 +24663,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 const years = [];
                 for (let y = base + 1; y >= base - 6; y--) years.push(y);
                 if (selectedFiscalYear && years.indexOf(selectedFiscalYear) === -1) years.unshift(selectedFiscalYear);
-                sel.innerHTML = years.map(y => '<option value="' + y + '">' + y + '年度</option>').join('');
-                sel.value = String(selectedFiscalYear || base);
+                sel.innerHTML = '<option value="">年度を選択してください</option>' + years.map(y => '<option value="' + y + '">' + y + '年度</option>').join('');
+                sel.value = selectedFiscalYear ? String(selectedFiscalYear) : '';
             }
             openModal('modal-year-select');
             if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -24446,7 +24676,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             let y = null;
             if (sel) y = parseInt(sel.value, 10);
             if (!y || isNaN(y) || y < 1950 || y > 2100) {
-                showToast('年度は西暦で選んでください（例：2026）', 'warning');
+                showToast('年度を選択してください', 'warning');
                 return;
             }
             setFiscalYear(y);
@@ -24456,10 +24686,14 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             setTimeout(() => { try { maybeOpenParentPlayerModal(); } catch (e) { /* 無視 */ } }, 60);
         }
 
-        // 閉じる／キャンセル：まだ年度が未選択なら今年度を仮の選択にする
-        // （年度未選択のまま画面が使えなくならないようにするため）
+        // 年度未選択（初回ログイン時）は閉じられない。年度を選ぶまで次へ進めない。
+        // 一度年度を選んだ後は、ヘッダーから開き直したときに閉じることができる。
         function closeYearSelectModal() {
-            if (!selectedFiscalYear) setFiscalYear(currentFiscalYearDefault());
+            if (!selectedFiscalYear) {
+                showToast('年度を選択してください', 'warning');
+                openModal('modal-year-select');
+                return;
+            }
             closeModal('modal-year-select');
             // 保護者は年度が決まったら続けてお子さま選択を案内する
             setTimeout(() => { try { maybeOpenParentPlayerModal(); } catch (e) { /* 無視 */ } }, 60);
@@ -25163,6 +25397,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             onSettingsTeamNameChange, onSettingsParentPassInputChange, openPlayerRegister, confirmRemoveMasterPlayer,
             applySettingsAndLeave, discardSettingsAndLeave, closeSettingsLeaveConfirm,
             openYearSelectModal, confirmYearSelection, closeYearSelectModal, toggleSettingsShowAllYears,
+            showSettingsYearGate, showSettingsContent, onSettingsYearGateChange, confirmSettingsYearGate,
+            updatePlayerRegister, updatePlayerRegisterAndLeave, closeRegisterUpdateRequired,
             openOpponentTeams, openOpponentDetail, showOpponentList, renderOpponentList, renderOpponentDetail, renderOpponentPitcherDetail, exportOpponentStatsExcel, setOwnTeamKey,
             switchPlayerStatsBranch, switchBoxscoreBranch, refreshAggregatedStats,
             changePhysicalTeam, changePhysicalPlayer,
