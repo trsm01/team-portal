@@ -777,6 +777,13 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
            コンパイル済み Tailwind に無い指定（z-index・余白）はここで補う。
            ヘッダー（z-30）やモーダル（z-50）より必ず前面に出す */
         #screen-login { z-index: 100; }
+        /* 例外：保護者パスワード入力モーダルは、ログイン画面を表示したまま
+           その上で開く必要があるため、ログイン画面（z-100）より前面に出す。
+           これが無いとモーダルがログイン画面の下に埋もれ、見えず押せなくなる */
+        #modal-parent-password { z-index: 110; }
+        /* トーストもログイン画面より前面に出す（パスワード違い等の通知が見えるように）。
+           トースト自体は pointer-events-none のため操作の妨げにはならない */
+        #toast-container { z-index: 120; }
         #screen-login .login-wrap { min-height: 100%; padding: 2.5rem 1rem; }
         #screen-login .login-head { margin-bottom: 2rem; }
 
@@ -826,11 +833,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
 
-    <!-- ================= ログイン選択画面（指導者／部員） ================= -->
+    <!-- ================= ログイン選択画面（指導者／部員／保護者） ================= -->
     <!-- サイトを開いた最初に表示する。役割は sessionStorage に保持し、
          ブラウザ（タブ）を閉じるまでは再読み込みしてもこの画面に戻らない。
-         パスワードはまだ無し（ボタンだけで役割を選ぶ）。照合は JS 側の
-         checkLoginPassword() に集約してあるので、後からそこへ追加する。 -->
+         指導者・部員はボタンだけで役割を選ぶ。保護者は年度ごとのパスワードが
+         必要で、ボタンを押すとパスワード入力モーダル（modal-parent-password）
+         が開く。照合は JS 側の checkParentPassword() に集約してある。 -->
     <div id="screen-login" class="fixed inset-0 bg-slate-100 overflow-y-auto">
         <img data-team-logo alt="" aria-hidden="true" class="logo-watermark-login">
         <div class="login-wrap flex items-center justify-center">
@@ -838,7 +846,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 <img data-team-logo alt="Showa BASEBALL TEAM ロゴ" class="team-logo-img logo-login">
                 <div class="login-head text-center">
                     <h2 class="text-2xl font-extrabold text-slate-900">ログイン方法を選んでください</h2>
-                    <p class="text-[13px] text-slate-600 mt-2 leading-relaxed">指導者と部員で、使える機能が変わります。</p>
+                    <p class="text-[13px] text-slate-600 mt-2 leading-relaxed">指導者・部員・保護者で、使える機能が変わります。</p>
                 </div>
                 <div class="space-y-4">
                     <button onclick="loginAsRole('coach')" class="w-full text-left bg-white border-2 border-slate-200 hover:border-blue-500 rounded-2xl shadow-sm p-6 transition group">
@@ -865,6 +873,18 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                             <i data-lucide="arrow-right" class="w-5 h-5 text-slate-400 group-hover:text-emerald-600 shrink-0 transition"></i>
                         </div>
                     </button>
+                    <button onclick="loginAsRole('parent')" class="w-full text-left bg-white border-2 border-slate-200 hover:border-amber-500 rounded-2xl shadow-sm p-6 transition group">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 rounded-xl bg-amber-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                                <i data-lucide="heart" class="w-7 h-7"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-lg font-extrabold text-slate-900 group-hover:text-amber-700 transition">保護者ログイン</div>
+                                <p class="text-[13px] text-slate-600 mt-1 leading-relaxed">年度のパスワードを入力してログインします。お子さまの成績・体力測定とチーム平均のみ見られます（他の部員の個人情報は見られません）。ログイン後にお子さまを選びます。</p>
+                            </div>
+                            <i data-lucide="arrow-right" class="w-5 h-5 text-slate-400 group-hover:text-amber-600 shrink-0 transition"></i>
+                        </div>
+                    </button>
                 </div>
             </div>
         </div>
@@ -885,6 +905,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             
             <div class="flex items-center space-x-2">
                 <span id="login-role-badge" class="hidden"></span>
+                <button id="btn-parent-player" onclick="openParentPlayerModal()" class="hidden items-center space-x-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm px-3 py-1.5 rounded-lg transition" title="表示するお子さまを選び直す">
+                    <i data-lucide="heart" class="w-4 h-4"></i>
+                    <span id="parent-player-label">お子さまを選択</span>
+                </button>
                 <button id="btn-fiscal-year" onclick="openYearSelectModal()" class="hidden items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-slate-700 transition" title="表示する年度を選び直す">
                     <i data-lucide="calendar" class="w-4 h-4"></i>
                     <span id="fiscal-year-label">年度未選択</span>
@@ -921,6 +945,20 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             <img data-team-logo alt="Showa BASEBALL TEAM ロゴ" class="team-logo-img logo-home-hero">
             <div class="home-hero-rule" aria-hidden="true"></div>
             <span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">BASEBALL ANALYTICS & SCOREBOOK</span>
+        </div>
+
+        <!-- 保護者ログイン時の案内（お子さまの表示範囲） -->
+        <div id="home-parent-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-5 flex-col sm:flex-row sm:items-center gap-4">
+            <div class="flex items-start gap-3 flex-1 min-w-0">
+                <div class="w-11 h-11 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="heart" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="text-base font-extrabold text-slate-900">保護者ログイン中です</h3>
+                    <p id="home-parent-banner-text" class="text-[13px] text-slate-600 mt-1 leading-relaxed">お子さまを選ぶと、その成績・体力測定とチーム平均だけが表示されます。他の部員の個人情報は表示されません。</p>
+                </div>
+            </div>
+            <button onclick="openParentPlayerModal()" class="shrink-0 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-sm transition whitespace-nowrap">お子さまを選ぶ／変更する</button>
         </div>
 
         <!-- トップ選択：スコアブック / 体力測定 / チーム設定 -->
@@ -1009,7 +1047,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
             <!-- スコア入力 -->
-            <div onclick="openScoreEntryMenu()" class="group bg-white rounded-2xl shadow-sm hover:shadow-md border border-slate-200 hover:border-emerald-500 p-6 cursor-pointer transition flex flex-col justify-between">
+            <div data-parent-hide onclick="openScoreEntryMenu()" class="group bg-white rounded-2xl shadow-sm hover:shadow-md border border-slate-200 hover:border-emerald-500 p-6 cursor-pointer transition flex flex-col justify-between">
                 <div class="space-y-4">
                     <div class="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
                         <i data-lucide="pen-tool" class="w-6 h-6"></i>
@@ -1026,7 +1064,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             </div>
 
             <!-- スコアを元にした分析 -->
-            <div onclick="navigateApp('score-analysis')" class="group bg-white rounded-2xl shadow-sm hover:shadow-md border border-slate-200 hover:border-emerald-500 p-6 cursor-pointer transition flex flex-col justify-between">
+            <div data-parent-hide onclick="navigateApp('score-analysis')" class="group bg-white rounded-2xl shadow-sm hover:shadow-md border border-slate-200 hover:border-emerald-500 p-6 cursor-pointer transition flex flex-col justify-between">
                 <div class="space-y-4">
                     <div class="w-12 h-12 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
                         <i data-lucide="chart-scatter" class="w-6 h-6"></i>
@@ -1077,7 +1115,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             </div>
 
             <!-- 他チーム情報一覧 -->
-            <div onclick="openOpponentTeams()" class="group bg-white rounded-2xl shadow-sm hover:shadow-md border border-slate-200 hover:border-emerald-500 p-6 cursor-pointer transition flex flex-col justify-between">
+            <div data-parent-hide onclick="openOpponentTeams()" class="group bg-white rounded-2xl shadow-sm hover:shadow-md border border-slate-200 hover:border-emerald-500 p-6 cursor-pointer transition flex flex-col justify-between">
                 <div class="space-y-4">
                     <div class="w-12 h-12 rounded-xl bg-emerald-900 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
                         <i data-lucide="swords" class="w-6 h-6"></i>
@@ -1268,6 +1306,19 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             </div>
         </div>
 
+        <!-- 保護者ログインパスワード設定カード（指導者のみが開ける画面） -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+            <h3 class="font-bold text-slate-800 text-xs uppercase tracking-wider">保護者ログインパスワード</h3>
+            <p class="text-[13px] text-slate-600 leading-relaxed">保護者ログインで使うパスワードを年度ごとに設定します。未設定の年度は初期パスワード（西暦の下2桁＋showa、例：2026年度は「26showa」）が使われます。設定したパスワードは保護者の方へお知らせください。</p>
+            <div class="flex flex-wrap items-center gap-3">
+                <select id="settings-parent-pass-year" onchange="onSettingsParentPassYearChange()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-700 bg-white"></select>
+                <input type="text" id="settings-parent-pass-input" autocomplete="off" class="flex-1 min-w-[160px] border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-800">
+                <button onclick="saveParentPasswordSettings()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold shadow-2xs transition">パスワード保存</button>
+                <button onclick="resetParentPasswordSettings()" class="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition">初期パスワードに戻す</button>
+            </div>
+            <p id="settings-parent-pass-note" class="text-[11px] text-slate-400"></p>
+        </div>
+
         <!-- 選手一覧・登録カード -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1397,6 +1448,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                     <i data-lucide="chart-radar" class="w-5 h-5 text-orange-600"></i>総合評価
                 </h3>
                 <div id="physical-overall-summary"></div>
+                <div id="physical-overall-comment"></div>
                 <div id="physical-overall-chart" class="w-full"></div>
                 <div id="physical-overall-categories"></div>
                 <div id="physical-overall-standards"></div>
@@ -1612,10 +1664,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 <p id="player-stats-own-label" class="text-[13px] text-slate-600 mt-1 leading-relaxed">自チームのみ表示します。</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                <select id="filter-player-team" onchange="refreshAggregatedStats()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-700 bg-slate-50">
+                <select data-parent-hide id="filter-player-team" onchange="refreshAggregatedStats()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-700 bg-slate-50">
                     <option value="ALL">自チーム全体</option>
                 </select>
-                <button onclick="exportPlayerStatsExcel('all')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#107C41] hover:bg-[#0B5C2E] text-white text-xs font-bold transition shadow-sm" title="個人成績（打者・投手・カウント別）をExcelファイルでダウンロード">
+                <button data-parent-hide onclick="exportPlayerStatsExcel('all')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#107C41] hover:bg-[#0B5C2E] text-white text-xs font-bold transition shadow-sm" title="個人成績（打者・投手・カウント別）をExcelファイルでダウンロード">
                     <i data-lucide="file-spreadsheet" class="w-4 h-4"></i><span>Excel出力（個人成績）</span>
                 </button>
             </div>
@@ -1643,7 +1695,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                         <option value="R">対右投手</option>
                     </select>
                     <span class="text-[11px] text-slate-300">タップ：並び替え／長押し：指標の説明</span>
-                    <button onclick="exportPlayerStatsExcel('batter')" class="flex items-center gap-1 px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 border border-white/25 text-white text-[11px] font-bold transition" title="打者成績だけをExcelでダウンロード"><i data-lucide="download" class="w-3.5 h-3.5"></i>Excel</button>
+                    <button data-parent-hide onclick="exportPlayerStatsExcel('batter')" class="flex items-center gap-1 px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 border border-white/25 text-white text-[11px] font-bold transition" title="打者成績だけをExcelでダウンロード"><i data-lucide="download" class="w-3.5 h-3.5"></i>Excel</button>
                 </div>
             </div>
             <div class="overflow-x-auto">
@@ -1672,7 +1724,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                     <tbody id="aggregated-player-tbody" class="divide-y divide-slate-200 font-mono"></tbody>
                 </table>
             </div>
-
+            <div id="batter-auto-comments" class="border-t border-slate-100"></div>
         </div>
 
         <!-- 投手成績（通算）― K/BB・BB/K・WHIP・K/9・BB/9・球数/9・IR率・ERA ＋ ストライク率 -->
@@ -1686,7 +1738,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                         <option value="R">対右打者</option>
                     </select>
                     <span class="text-[11px] text-slate-300">タップ：並び替え／長押し：指標の説明</span>
-                    <button onclick="exportPlayerStatsExcel('pitcher')" class="flex items-center gap-1 px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 border border-white/25 text-white text-[11px] font-bold transition" title="投手成績とカウント別ストライク率をExcelでダウンロード"><i data-lucide="download" class="w-3.5 h-3.5"></i>Excel</button>
+                    <button data-parent-hide onclick="exportPlayerStatsExcel('pitcher')" class="flex items-center gap-1 px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 border border-white/25 text-white text-[11px] font-bold transition" title="投手成績とカウント別ストライク率をExcelでダウンロード"><i data-lucide="download" class="w-3.5 h-3.5"></i>Excel</button>
                 </div>
             </div>
             <div class="overflow-x-auto">
@@ -1718,6 +1770,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 </div>
                 <div id="aggregated-pitcher-detail" class="space-y-3"></div>
             </div>
+            <div id="pitcher-auto-comments" class="border-t border-slate-100"></div>
         </div>
     </div>
 
@@ -2002,12 +2055,38 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 </h2>
                 <p class="text-[13px] text-slate-600 mt-1 leading-relaxed">進行中の試合と蓄積された試合のスコア記録から集計します。<span id="analysis-data-summary" class="font-bold text-slate-700"></span></p>
             </div>
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div id="analysis-team-filter-wrap" class="flex flex-wrap items-center gap-2 shrink-0">
                 <label for="analysis-team-filter" class="text-xs font-bold text-slate-600">対象チーム</label>
                 <select id="analysis-team-filter" onchange="onScoreAnalysisTeamChange(this.value)" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-700 bg-slate-50">
-                    <option value="ALL">全チーム</option>
+                    <option value="ALL">すべての他チーム</option>
                 </select>
             </div>
+        </div>
+
+        <!-- 分析の分岐：自チーム分析 ／ 他チーム分析 -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-2 grid grid-cols-2 gap-2" role="tablist" aria-label="分析の対象">
+            <button type="button" id="btn-analysis-branch-own" onclick="switchScoreAnalysisBranch('own')" role="tab" aria-selected="true" class="flex items-center justify-center gap-2 px-3 py-3 rounded-lg text-sm font-extrabold transition bg-teal-600 text-white shadow-sm">
+                <i data-lucide="shield" class="w-4 h-4 shrink-0"></i>
+                <span class="text-left leading-tight">自チーム分析<span class="block text-[11px] font-bold opacity-80">自チームの傾向と起用アドバイス</span></span>
+            </button>
+            <button type="button" id="btn-analysis-branch-opp" onclick="switchScoreAnalysisBranch('opp')" role="tab" aria-selected="false" class="flex items-center justify-center gap-2 px-3 py-3 rounded-lg text-sm font-extrabold transition bg-slate-100 text-slate-600 hover:bg-slate-200">
+                <i data-lucide="swords" class="w-4 h-4 shrink-0"></i>
+                <span class="text-left leading-tight">他チーム分析<span class="block text-[11px] font-bold opacity-80">対戦相手の傾向をチーム別に見る</span></span>
+            </button>
+        </div>
+
+        <!-- 起用アドバイス（自チーム分析のみ） -->
+        <div id="analysis-advice-card" class="bg-white rounded-xl shadow-sm border border-teal-200 overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-sm text-slate-900 flex items-center gap-2"><i data-lucide="clipboard-list" class="w-4 h-4 text-teal-600"></i>起用アドバイス</h3>
+                    <p class="text-[12px] text-slate-500 mt-0.5 leading-relaxed">通算の打撃指標（サンプル補正済み）から、セイバーメトリクスの打順編成ルールで打順案と起用のヒントを自動で組み立てます。</p>
+                </div>
+                <button type="button" id="btn-lineup-advice" onclick="toggleLineupAdvice()" class="shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-extrabold transition shadow-sm">
+                    <i data-lucide="list-ordered" class="w-4 h-4"></i>打順提案・起用アドバイス
+                </button>
+            </div>
+            <div id="analysis-lineup-advice" class="hidden border-t border-slate-100"></div>
         </div>
 
         <!-- 分析の切り替え：バント・バスター ／ 盗塁 ／ 打球傾向 ／ 牽制 ／ 投手配球 ／ 打者アプローチ -->
@@ -4127,6 +4206,54 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         </div>
     </div>
 
+    <!-- 保護者ログイン用：お子さま選択モーダル（選んだ選手の情報だけが表示される） -->
+    <div id="modal-parent-player" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full overflow-hidden">
+            <div class="bg-amber-600 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="heart" class="w-4 h-4 text-amber-100"></i>お子さまを選択</h3>
+                <button onclick="closeParentPlayerModal()"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 space-y-4 text-sm text-slate-700 leading-relaxed">
+                <p>保護者ログインでは、<strong>選んだお子さまの成績・体力測定とチーム平均</strong>だけが表示されます。他の部員の個人情報は表示されません。</p>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1.5" for="parent-player-dropdown">お子さま（自チームの選手）</label>
+                    <select id="parent-player-dropdown" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-700 bg-white"></select>
+                    <p id="parent-player-empty" class="hidden text-[12px] font-bold text-rose-600 mt-2">自チームに選手がまだ登録されていません。選手が登録されるまでは、チーム成績（チーム平均）のみ表示されます。</p>
+                </div>
+            </div>
+            <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end space-x-2">
+                <button onclick="closeParentPlayerModal()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-lg transition">あとで選ぶ</button>
+                <button id="btn-parent-player-confirm" onclick="confirmParentPlayerSelection()" class="px-5 py-2 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-lg shadow-xs transition">この選手で表示</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 保護者ログイン用：パスワード入力モーダル（年度ごとのパスワードで照合する） -->
+    <div id="modal-parent-password" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full overflow-hidden">
+            <div class="bg-amber-600 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="lock" class="w-4 h-4 text-amber-100"></i>保護者ログイン</h3>
+                <button onclick="closeParentPasswordModal()"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 space-y-4 text-sm text-slate-700 leading-relaxed">
+                <p>保護者ログインには<strong>年度ごとのパスワード</strong>が必要です。年度を選び、パスワードを入力してください。</p>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1.5" for="parent-login-year">年度（西暦）</label>
+                    <select id="parent-login-year" onchange="onParentLoginYearChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-700 bg-white"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1.5" for="parent-login-password">パスワード</label>
+                    <input type="text" id="parent-login-password" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmParentPassword();}" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-700 bg-white">
+                    <p id="parent-login-error" class="hidden text-[12px] font-bold text-rose-600 mt-2">パスワードが違います。年度とパスワードを確認してください。</p>
+                </div>
+            </div>
+            <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end space-x-2">
+                <button onclick="closeParentPasswordModal()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-lg transition">キャンセル</button>
+                <button onclick="confirmParentPassword()" class="px-5 py-2 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-lg shadow-xs transition">ログイン</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 代打・代走 守備確認モーダル（その回が終わり攻守交替する際に表示） -->
     <div id="modal-defense-decision" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden max-h-[92vh] flex flex-col">
@@ -5875,6 +6002,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         }
 
         function navigateApp(screenName) {
+            // 保護者ログインでは、お子さまの成績・チーム成績・体力測定（お子さまのみ）以外は開けない。
+            // スコア入力・分析・他チーム情報は他の部員の個人情報を含むためホームへ戻す。
+            if (typeof isParentLogin === 'function' && isParentLogin() && (screenName === 'scorebook' || screenName === 'score-analysis' || screenName === 'opponents' || screenName === 'team-settings')) {
+                showToast('保護者ログインでは、お子さまの成績とチーム平均のみ見られます', 'warning');
+                screenName = 'home';
+            }
             // 進行中の試合が無いときはスコア入力画面へ入らない（デフォルト試合は作らない）
             if (screenName === 'scorebook' && !hasCurrentGame()) {
                 showToast('現在進行中の試合はありません。新規試合を作成してください', 'warning');
@@ -6095,6 +6228,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
         // 個人記録の比較ページを開く（複数選手の推移を色分けして重ねる）
         function openPhysicalCompare() {
+            if (typeof isParentLogin === 'function' && isParentLogin()) { showToast('保護者ログインでは、お子さまの記録のみ見られます', 'warning'); return; }
             if (!navRestoring && navCurrentScreen === 'physical' && navPhysicalSubView !== 'compare') {
                 pushNavHistory();
             }
@@ -6118,6 +6252,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
         // 各カテゴリーランキングの選択ページを開く（6カテゴリのボタンを並べる）
         function openPhysicalRankingHub() {
+            if (typeof isParentLogin === 'function' && isParentLogin()) { showToast('保護者ログインでは、お子さまの記録のみ見られます', 'warning'); return; }
             if (!navRestoring && navCurrentScreen === 'physical' && navPhysicalSubView !== 'ranking-hub') {
                 pushNavHistory();
             }
@@ -6141,6 +6276,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
         // ランキングページを開く（カテゴリ名ならそのカテゴリの平均点、'総合' なら総合平均点で自チームの選手を順位付けする）
         function openPhysicalRanking(category) {
+            if (typeof isParentLogin === 'function' && isParentLogin()) { showToast('保護者ログインでは、お子さまの記録のみ見られます', 'warning'); return; }
             if (category !== PHYS_RANKING_OVERALL && FITNESS_CATEGORIES.indexOf(category) < 0) { openPhysicalRankingHub(); return; }
             if (!navRestoring && navCurrentScreen === 'physical' &&
                 (navPhysicalSubView !== 'ranking' || navPhysicalRankingCategory !== category)) {
@@ -6167,6 +6303,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
         // 記録入力ページを開く（選手・測定日・種目・記録値を入力して保存する専用ページ）
         function openPhysicalInput() {
+            if (typeof isParentLogin === 'function' && isParentLogin()) { showToast('保護者ログインでは記録の入力はできません', 'warning'); return; }
             if (!navRestoring && navCurrentScreen === 'physical' && navPhysicalSubView !== 'input') {
                 pushNavHistory();
             }
@@ -6313,7 +6450,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         function populatePhysicalPlayers() {
             const roster = (globalTeamRosters && globalTeamRosters[physicalTeamKey]) || { players: [] };
             // 選択中の年度で1〜3年生に当たる選手だけを対象にする（入学年度未入力は常に対象）
-            const players = yearFilteredPlayers(roster.players || []);
+            let players = yearFilteredPlayers(roster.players || []);
+            // 保護者ログイン：選手選択はお子さまだけに限定する（他の部員は選べない・見られない）
+            if (typeof isParentLogin === 'function' && isParentLogin()) {
+                players = parentPlayerName ? players.filter(p => p.name === parentPlayerName) : [];
+                if (parentPlayerName) physicalPlayerName = parentPlayerName;
+            }
             const sel = document.getElementById('physical-player-selector');
             const noPlayer = document.getElementById('physical-no-player');
             if (players.length === 0) {
@@ -6324,6 +6466,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                     noPlayer.textContent = rosterHasPlayers
                         ? '選択中の年度の対象選手がいません。年度を選び直すか、チーム設定で入学年度を確認してください。'
                         : 'このチームには選手が登録されていません。先に「チーム設定」で選手を登録してください。';
+                    if (typeof isParentLogin === 'function' && isParentLogin() && !parentPlayerName) {
+                        noPlayer.textContent = 'お子さまが選択されていません。ヘッダーの「お子さまを選択」ボタンから選んでください。';
+                    }
                     noPlayer.classList.remove('hidden');
                 }
                 return;
@@ -6340,6 +6485,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 const dotMark = gl ? '● ' : '';
                 return `<option value="${physicalEscapeHtml(p.name)}"${p.name === physicalPlayerName ? ' selected' : ''}>${dotMark}${p.number ? 'No.' + physicalEscapeHtml(p.number) + ' ' : ''}${physicalEscapeHtml(p.name)}${physicalEscapeHtml(ccText)}</option>`;
             }).join('');
+            // 保護者は選手を切り替えられない（お子さま以外は選択肢自体に出ないが、念のため固定する）
+            if (sel) sel.disabled = (typeof isParentLogin === 'function' && isParentLogin());
         }
 
         function changePhysicalTeam(teamKey) {
@@ -6350,6 +6497,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         }
 
         function changePhysicalPlayer(name) {
+            // 保護者はお子さま以外へ切り替えられない
+            if (typeof isParentLogin === 'function' && isParentLogin() && name !== parentPlayerName) {
+                populatePhysicalPlayers();
+                return;
+            }
             physicalPlayerName = name;
             renderPhysicalScreen();
         }
@@ -6431,16 +6583,16 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             { category: 'プライオ', name: 'DL挙上速度', unit: 'm/s', better: 'high' },
             { category: '筋力', name: 'BSQ', unit: 'kg', better: 'high' },
             { category: '筋力', name: 'BP', unit: 'kg', better: 'high' },
-            { category: '筋力', name: 'KWテスト', unit: 'W', better: 'high' },
+            { category: '筋力', name: 'KWテスト', unit: '', better: 'high' },
             { category: 'スプリント', name: '10m走', unit: '秒', better: 'low' },
             { category: 'スプリント', name: '30m走', unit: '秒', better: 'low' },
-            { category: '上半身柔軟', name: 'ブリッジ', unit: 'cm', better: 'high' },
-            { category: '上半身柔軟', name: '胸郭回旋', unit: '°', better: 'high' },
-            { category: '上半身柔軟', name: '広背筋', unit: 'cm', better: 'high' },
-            { category: '下半身柔軟', name: '90-90', unit: '°', better: 'high' },
-            { category: '下半身柔軟', name: '開脚', unit: '°', better: 'high' },
-            { category: '下半身柔軟', name: '股関節外旋', unit: '°', better: 'high' },
-            { category: '下半身柔軟', name: '立位前屈', unit: 'cm', better: 'high' }
+            { category: '上半身柔軟', name: 'ブリッジ', unit: '', better: 'high' },
+            { category: '上半身柔軟', name: '胸郭回旋', unit: '', better: 'high' },
+            { category: '上半身柔軟', name: '広背筋', unit: '', better: 'high' },
+            { category: '下半身柔軟', name: '90-90', unit: '', better: 'high' },
+            { category: '下半身柔軟', name: '開脚', unit: '', better: 'high' },
+            { category: '下半身柔軟', name: '股関節外旋', unit: '', better: 'high' },
+            { category: '下半身柔軟', name: '立位前屈', unit: '', better: 'high' }
         ];
 
         // カテゴリ選択カードのアイコンと種目名（ホーム画面のカードと同じ見た目で表示する）
@@ -6675,6 +6827,29 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 const otherHasRecords = !hasRecords && physicalData && Array.isArray(physicalData.fitness)
                     && physicalData.fitness.some(r => r.teamKey === physicalTeamKey && r.playerName !== physicalPlayerName);
                 summaryEl.innerHTML = '<p class="text-[13px] text-slate-500 italic py-3 px-4 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">' + (hasRecords ? '採点できる記録がまだありません。' : (otherHasRecords ? '選択中の選手にはまだ記録がありません。画面上部の選手選択で、記録のある選手（デモデータの場合はデモ選手1など）を選ぶと総合評価が表示されます。' : 'まだ記録がありません。')) + '</p>';
+            }
+
+            // 保護者ログインでは、チーム平均（総合平均点の平均）も併せて示す
+            if (typeof isParentLogin === 'function' && isParentLogin()) {
+                const teamAvgScore = physicalTeamAverageScore();
+                if (teamAvgScore != null) {
+                    summaryEl.innerHTML += '<div class="mt-3 flex flex-wrap items-end gap-x-6 gap-y-2 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3"><div><p class="text-[11px] font-bold text-amber-700">チーム平均（総合）</p><p><span class="text-2xl font-extrabold text-amber-700">' + fmtScore(teamAvgScore) + '</span><span class="text-sm font-bold text-amber-600 ml-1">点 / 6点</span></p></div><p class="text-xs text-amber-700 pb-1">チーム全員の総合平均点の平均です。他の部員個人の記録は表示されません。</p></div>';
+                }
+            }
+
+            // 自動コメント（カテゴリ別平均点・除脂肪指数などから自動生成）
+            const commentEl = document.getElementById('physical-overall-comment');
+            if (commentEl) {
+                const fc = (typeof fitnessCommentData === 'function') ? fitnessCommentData(results, overallAvg) : null;
+                if (fc) {
+                    const playerLabel = (typeof physicalPlayerName !== 'undefined' && physicalPlayerName) ? physicalPlayerName : '選択中の選手';
+                    commentEl.innerHTML = '<div class="space-y-2"><h4 class="text-sm font-extrabold text-slate-900 flex items-center gap-2"><i data-lucide="message-square" class="w-4 h-4 text-orange-600"></i>自動コメント</h4>'
+                        + '<p class="text-[11px] text-slate-400 leading-relaxed">カテゴリ別平均点（6点満点）と除脂肪指数などから自動で判定しています。記録が変わるとコメントも自動で変わります。</p>'
+                        + autoCommentCardHtml(playerLabel, fc, 'orange') + '</div>';
+                    if (window.lucide && lucide.createIcons) lucide.createIcons();
+                } else {
+                    commentEl.innerHTML = '';
+                }
             }
 
             chartEl.innerHTML = hasRecords ? buildPhysicalRadarChart(results) : '';
@@ -7381,7 +7556,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                         <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition"></i>
                     </div>
                 </div>`;
-            grid.innerHTML = overallCard + personalCard + compareCard + rankingCard + inputCard;
+            // 保護者ログインでは、お子さまの総合評価と個人記録の推移だけを見せる
+            // （個人間比較・ランキング・記録入力は他の部員の情報を含むため出さない）
+            grid.innerHTML = (typeof isParentLogin === 'function' && isParentLogin())
+                ? overallCard + personalCard
+                : overallCard + personalCard + compareCard + rankingCard + inputCard;
         }
 
         // ===== 各カテゴリーランキング =====
@@ -8724,6 +8903,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         // 空欄があること自体はエラーにせず、送信を止めない。保存形式は従来の1件保存と同一。
         function addPhysicalFitnessBulk(event) {
             if (event) event.preventDefault();
+            // 部員・保護者ログインでは記録の入力・保存はできない（閲覧専用）
+            if (isPlayerLogin()) { showToast('記録の入力は指導者ログインでのみ利用できます', 'warning'); return; }
             const dateEl = document.getElementById('physical-fitness-date');
             const date = dateEl ? dateEl.value : '';
             if (!date) { physicalShowError('physical-fitness-error', '測定日を入力してください。'); return; }
@@ -11211,6 +11392,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             const tData = globalTeamRosters[currentSettingsTeam];
             document.getElementById('settings-team-name-input').value = tData.name;
 
+            // 保護者ログインパスワード設定カードの年度・入力欄を最新にする
+            try { renderParentPasswordSettings(); } catch (e) { /* カードが無くても続行 */ }
+
             // 反映状況サマリー：自チームの登録名・人数（スコアブック／体力測定と共通データ）
             const summaryEl = document.getElementById('settings-linkage-summary');
             if (summaryEl) {
@@ -11922,6 +12106,187 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         function fmtDecimal2(v) { return (typeof v === 'number' && isFinite(v) ? v : 0).toFixed(2); }
         // 投球回は野球表記（アウト数ベース：7アウト＝2.1、8アウト＝2.2）
         function fmtIPFromOuts(outs) { const o = Math.max(0, outs || 0); return Math.floor(o / 3) + '.' + (o % 3); }
+
+        // ===== 自動コメント（指標からルールベースで自動生成） =====
+        // 入力は一切不要。表示中の数値だけから強み・課題・タイプを判定し、
+        // 数値が変わればコメントも自動で変わる。外部送信・AI呼び出しは行わない。
+        function autoCommentEsc(s) {
+            return (typeof physicalEscapeHtml === 'function') ? physicalEscapeHtml(s) : String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        function batterCommentData(p, rt, avgRt) {
+            const strengths = [], issues = [];
+            const pa = p.pa || 0;
+            const smallSample = pa < 20;
+            // OPS・出塁・長打の絶対評価＋チーム平均との比較
+            if (rt.ops >= 0.900) strengths.push('OPS ' + fmtRate3(rt.ops) + 'はチームの中心を任せられる水準。出塁と長打を高いレベルで両立しています');
+            else if (rt.ops >= 0.750) strengths.push('OPS ' + fmtRate3(rt.ops) + 'と攻撃力は良好です');
+            else if (rt.ops < 0.550 && pa >= 20) issues.push('OPS ' + fmtRate3(rt.ops) + 'は低め。出塁率か長打率のどちらかを底上げしたいところです');
+            if (avgRt && rt.ops >= avgRt.ops + 0.100 && pa >= 20) strengths.push('OPSはチーム平均（' + fmtRate3(avgRt.ops) + '）を大きく上回っています');
+            if (avgRt && rt.ops <= avgRt.ops - 0.150 && pa >= 20) issues.push('OPSはチーム平均（' + fmtRate3(avgRt.ops) + '）を下回っています');
+            if (rt.obp >= 0.400) strengths.push('出塁率 ' + fmtRate3(rt.obp) + 'は優秀で、塁に出てチャンスを作れます');
+            else if (rt.obp >= 0.350) strengths.push('出塁率 ' + fmtRate3(rt.obp) + 'と安定して塁に出られます');
+            else if (rt.obp < 0.280 && pa >= 20) issues.push('出塁率 ' + fmtRate3(rt.obp) + 'が課題。選球かコンタクトの改善で出塁を増やしたいところです');
+            if (rt.iso >= 0.200) strengths.push('ISO ' + fmtRate3(rt.iso) + 'と長打力が際立っています（本塁打 ' + (p.hr || 0) + '本）');
+            else if (rt.iso >= 0.140) strengths.push('ISO ' + fmtRate3(rt.iso) + 'と長打も打てるタイプです');
+            else if (rt.iso < 0.070 && pa >= 20) issues.push('ISO ' + fmtRate3(rt.iso) + 'と長打は少なめ。単打中心の打撃です');
+            if (rt.isod >= 0.090) strengths.push('IsoD ' + fmtRate3(rt.isod) + '・四球率 ' + fmtPct1(rt.bbPct) + 'と選球眼が良く、ボール球に手を出しにくいタイプです');
+            else if (rt.bbPct >= 11) strengths.push('四球率 ' + fmtPct1(rt.bbPct) + 'と四球で出塁できます');
+            else if (rt.bbPct <= 4.5 && pa >= 20) issues.push('四球率 ' + fmtPct1(rt.bbPct) + 'は低め。見極めが増えると出塁率も上がりやすくなります');
+            if (rt.soPct <= 12 && pa >= 20) strengths.push('三振率 ' + fmtPct1(rt.soPct) + 'と三振が少なく、コンタクト力があります');
+            else if (rt.soPct >= 25) issues.push('三振率 ' + fmtPct1(rt.soPct) + 'は高め。長打力とのトレードオフでもあるので、2ストライク後の対応が鍵です');
+            else if (rt.soPct >= 20) issues.push('三振率 ' + fmtPct1(rt.soPct) + 'はやや高めです');
+            if (rt.avg >= 0.320 && pa >= 20) strengths.push('打率 ' + fmtRate3(rt.avg) + 'とヒットを量産できています');
+            const sbAtt = (p.sb || 0) + (p.cs || 0);
+            if (sbAtt >= 3 && rt.sbPct >= 75) strengths.push('盗塁成功率 ' + fmtPct1(rt.sbPct) + '（' + (p.sb || 0) + '成功）と走塁でも貢献できます');
+            else if (sbAtt >= 3 && rt.sbPct < 50) issues.push('盗塁成功率 ' + fmtPct1(rt.sbPct) + 'は低め。スタートの判断を見直したいところです');
+            const shAtt = (p.sac || 0) + (p.sacFail || 0);
+            if (shAtt >= 3 && rt.shPct >= 80) strengths.push('犠打成功率 ' + fmtPct1(rt.shPct) + 'と送りバントを確実に決められます');
+            else if (shAtt >= 3 && rt.shPct < 60) issues.push('犠打成功率 ' + fmtPct1(rt.shPct) + 'は低め。バントの確実性が課題です');
+            // タイプ判定
+            let type;
+            if (rt.obp >= 0.350 && rt.iso >= 0.160) type = '出塁と長打を両立する中軸タイプ';
+            else if (rt.obp >= 0.350 && rt.iso < 0.100) type = '出塁でチャンスを作るタイプ';
+            else if (rt.iso >= 0.170 && rt.soPct >= 20) type = '長打力が魅力で、波もあるタイプ';
+            else if (rt.iso >= 0.170) type = '長打で流れを変えられるタイプ';
+            else if (rt.avg >= 0.300 && rt.soPct <= 15) type = 'コンタクトでヒットを重ねるタイプ';
+            else if (rt.soPct <= 12 && rt.obp >= 0.320) type = '三振が少なく堅実につなぐタイプ';
+            else type = 'バランス型のタイプ';
+            let summary = type + 'です。';
+            if (!strengths.length && !issues.length) summary = 'まだ特徴がはっきり出ていません。打席を重ねると傾向が見えてきます。';
+            return { type: type, summary: summary, strengths: strengths.slice(0, 3), issues: issues.slice(0, 3), note: smallSample ? ('打席数 ' + pa + ' とサンプルが少ないため、現時点の参考評価です') : '' };
+        }
+        function pitcherCommentData(line, rt, strike, avgRt) {
+            const L = line || { outs: 0, bf: 0, h: 0, bb: 0, so: 0, r: 0, er: 0, ir: 0, irs: 0 };
+            const strengths = [], issues = [];
+            const ip = rt.ip || 0;
+            const smallSample = ip < 10;
+            if (rt.kbb >= 3.5 && (L.bb || 0) > 0) strengths.push('K/BB ' + fmtDecimal2(rt.kbb) + 'は優秀で、奪三振と制球を両立しています');
+            else if (rt.kbb >= 2.5 && (L.bb || 0) > 0) strengths.push('K/BB ' + fmtDecimal2(rt.kbb) + 'と制球と奪三振のバランスが良いです');
+            else if (rt.kbb > 0 && rt.kbb < 1.5 && ip >= 10) issues.push('K/BB ' + fmtDecimal2(rt.kbb) + 'は低め。四球に対して奪三振が少なく、球数がかさみやすい投球です');
+            if (rt.whip > 0 && rt.whip <= 1.10) strengths.push('WHIP ' + fmtDecimal2(rt.whip) + 'と走者をほとんど出さない安定した投球です');
+            else if (rt.whip > 0 && rt.whip <= 1.30) strengths.push('WHIP ' + fmtDecimal2(rt.whip) + 'と走者を抑えられています');
+            else if (rt.whip >= 1.60 && ip >= 10) issues.push('WHIP ' + fmtDecimal2(rt.whip) + 'は高め。安打と四球が重なると失点につながりやすくなります');
+            if (rt.k9 >= 9) strengths.push('K/9 ' + fmtDecimal2(rt.k9) + 'と空振りを奪える、奪三振型の投球です');
+            else if (rt.k9 >= 7) strengths.push('K/9 ' + fmtDecimal2(rt.k9) + 'と三振を奪う力があります');
+            else if (rt.k9 < 4.5 && ip >= 10) issues.push('K/9 ' + fmtDecimal2(rt.k9) + 'は低め。打たせて取る投球が中心です');
+            if (rt.bb9 > 0 && rt.bb9 <= 2.5) strengths.push('BB/9 ' + fmtDecimal2(rt.bb9) + 'と四球が少なく、テンポ良く投げられます');
+            else if (rt.bb9 >= 5 && ip >= 10) issues.push('BB/9 ' + fmtDecimal2(rt.bb9) + 'と四球が多め。先頭打者への四球を減らしたいところです');
+            if (ip >= 10 && rt.era <= 2.50) strengths.push('防御率 ' + fmtDecimal2(rt.era) + 'と失点をしっかり抑えています');
+            else if (ip >= 10 && rt.era >= 6.00) issues.push('防御率 ' + fmtDecimal2(rt.era) + 'は高め。失点のきっかけ（四球・長打）を減らすことが課題です');
+            if (strike && strike.total >= 100) {
+                const sr = strike.total > 0 ? (strike.strikes / strike.total) * 100 : 0;
+                const fps = strike.firstPitchTotal > 0 ? (strike.firstPitchStrikes / strike.firstPitchTotal) * 100 : 0;
+                if (sr >= 65) strengths.push('全体ストライク率 ' + sr.toFixed(1) + '%とストライク先行で攻められています');
+                else if (sr > 0 && sr < 58) issues.push('全体ストライク率 ' + sr.toFixed(1) + '%は低め。ボール先行が増えると球数も増えます');
+                if (fps >= 65) strengths.push('初球ストライク率 ' + fps.toFixed(1) + '%と初球からストライクが取れています');
+                else if (fps > 0 && fps < 52) issues.push('初球ストライク率 ' + fps.toFixed(1) + '%は低め。初球の入り方を工夫したいところです');
+            }
+            if ((L.ir || 0) >= 5 && rt.irPct <= 25) strengths.push('継承走者の生還率（IR率）' + fmtPct1(rt.irPct) + 'とピンチでの火消しができています');
+            else if ((L.ir || 0) >= 5 && rt.irPct >= 50) issues.push('IR率 ' + fmtPct1(rt.irPct) + 'と継承走者を返しがちです');
+            if (avgRt && ip >= 10 && rt.whip > 0 && avgRt.whip > 0) {
+                if (rt.whip <= avgRt.whip - 0.25) strengths.push('WHIPはチーム平均（' + fmtDecimal2(avgRt.whip) + '）を大きく上回る安定感です');
+                else if (rt.whip >= avgRt.whip + 0.30) issues.push('WHIPはチーム平均（' + fmtDecimal2(avgRt.whip) + '）より高めです');
+            }
+            let type;
+            if (rt.k9 >= 8.5 && rt.bb9 <= 3.5) type = '奪三振と制球を兼ね備えたタイプ';
+            else if (rt.k9 >= 8.5) type = '三振でピンチを切り抜ける奪三振型';
+            else if (rt.bb9 > 0 && rt.bb9 <= 2.5 && rt.whip <= 1.30) type = '四球を出さず打たせて取る制球型';
+            else if (rt.whip > 0 && rt.whip <= 1.20) type = '走者を出さない安定型';
+            else type = 'バランス型のタイプ';
+            let summary = type + 'です。';
+            if (!strengths.length && !issues.length) summary = 'まだ特徴がはっきり出ていません。登板を重ねると傾向が見えてきます。';
+            return { type: type, summary: summary, strengths: strengths.slice(0, 3), issues: issues.slice(0, 3), note: smallSample ? ('投球回 ' + rt.ipText + ' とサンプルが少ないため、現時点の参考評価です') : '' };
+        }
+        function autoCommentCardHtml(name, data, accent) {
+            const isOrange = accent === 'orange';
+            const headBg = isOrange ? 'bg-orange-50 border-orange-200' : 'bg-emerald-50 border-emerald-200';
+            const nameColor = isOrange ? 'text-orange-900' : 'text-emerald-900';
+            const listHtml = (items, color, label) => items.length ? '<div class="mt-2"><p class="text-[11px] font-extrabold ' + color + '">' + label + '</p><ul class="mt-1 space-y-1">' + items.map(t => '<li class="text-[13px] text-slate-700 leading-relaxed flex gap-1.5"><span class="shrink-0">・</span><span>' + autoCommentEsc(t) + '</span></li>').join('') + '</ul></div>' : '';
+            return '<details class="border border-slate-200 rounded-xl overflow-hidden bg-white">'
+                + '<summary class="cursor-pointer list-none px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1 ' + headBg + ' border-b border-transparent">'
+                + '<span class="font-extrabold text-sm ' + nameColor + '">' + autoCommentEsc(name) + '</span>'
+                + '<span class="text-[12px] font-bold text-slate-600">' + autoCommentEsc(data.type) + '</span>'
+                + '<span class="ml-auto text-[11px] font-bold text-slate-400">タップで詳細</span></summary>'
+                + '<div class="px-4 py-3">'
+                + '<p class="text-[13px] font-bold text-slate-800 leading-relaxed">' + autoCommentEsc(data.summary) + '</p>'
+                + listHtml(data.strengths, isOrange ? 'text-orange-700' : 'text-emerald-700', '強み')
+                + listHtml(data.issues, 'text-rose-700', '課題・伸びしろ')
+                + (data.note ? '<p class="mt-2 text-[11px] text-slate-400">※ ' + autoCommentEsc(data.note) + '</p>' : '')
+                + '</div></details>';
+        }
+        function autoCommentSectionHtml(title, cardsHtml, accent) {
+            if (!cardsHtml) return '';
+            const iconColor = accent === 'orange' ? 'text-orange-600' : 'text-emerald-600';
+            return '<div class="p-4 space-y-3"><h4 class="text-sm font-extrabold text-slate-900 flex items-center gap-2"><i data-lucide="message-square" class="w-4 h-4 ' + iconColor + '"></i>' + title + '</h4>'
+                + '<p class="text-[11px] text-slate-400 leading-relaxed">各選手の指標をチーム平均や基準値と比べて自動で判定しています。数値が変わるとコメントも自動で変わります。</p>'
+                + '<div class="space-y-2">' + cardsHtml + '</div></div>';
+        }
+        function renderBatterAutoComments(displayList, teamAvgRt) {
+            const el = document.getElementById('batter-auto-comments');
+            if (!el) return;
+            if (!displayList || !displayList.length) { el.innerHTML = ''; return; }
+            const cards = displayList.map(p => autoCommentCardHtml(p.name, batterCommentData(p, computeBatterRates(p), teamAvgRt), 'emerald')).join('');
+            el.innerHTML = autoCommentSectionHtml('打者 自動コメント', cards, 'emerald');
+            if (window.lucide && lucide.createIcons) lucide.createIcons();
+        }
+        function renderPitcherAutoComments(displayRows, teamAvgRt) {
+            const el = document.getElementById('pitcher-auto-comments');
+            if (!el) return;
+            if (!displayRows || !displayRows.length) { el.innerHTML = ''; return; }
+            const cards = displayRows.map(r => {
+                const L = r.line || { outs: 0, bf: 0, h: 0, bb: 0, so: 0, r: 0, er: 0, ir: 0, irs: 0 };
+                const rt = computePitcherRates(Object.assign({}, L, { pitches: r.strike ? r.strike.total : 0 }));
+                return autoCommentCardHtml(r.name, pitcherCommentData(L, rt, r.strike, teamAvgRt), 'emerald');
+            }).join('');
+            el.innerHTML = autoCommentSectionHtml('投手 自動コメント', cards, 'emerald');
+            if (window.lucide && lucide.createIcons) lucide.createIcons();
+        }
+        function fitnessCommentData(results, overallAvg) {
+            const scored = (results || []).filter(c => c.avg != null);
+            if (!scored.length || overallAvg == null) return null;
+            const sorted = scored.slice().sort((a, b) => b.avg - a.avg);
+            const best = sorted[0], worst = sorted[sorted.length - 1];
+            const strengths = [], issues = [];
+            scored.forEach(c => {
+                if (c.avg >= 5) strengths.push(c.category + 'は平均 ' + fmtScore(c.avg) + '点と、150キロラインに迫る高い水準です');
+                else if (c.avg >= 4) strengths.push(c.category + 'は平均 ' + fmtScore(c.avg) + '点と、130キロライン相当の水準です');
+                if (c.avg <= 2) issues.push(c.category + 'は平均 ' + fmtScore(c.avg) + '点と低め。ここを伸ばすと総合も上がります');
+                else if (c.avg <= 2.9) issues.push(c.category + 'は平均 ' + fmtScore(c.avg) + '点とやや低めです');
+            });
+            if (best && worst && best.category !== worst.category && (best.avg - worst.avg) >= 2) {
+                issues.push('カテゴリ間の差が大きく（最高 ' + best.category + ' ' + fmtScore(best.avg) + '点／最低 ' + worst.category + ' ' + fmtScore(worst.avg) + '点）、得意・不得意がはっきりしています');
+            }
+            if (best && worst && (best.avg - worst.avg) <= 1 && scored.length >= 4) {
+                strengths.push('カテゴリ間のばらつきが小さく、バランス良く体ができています');
+            }
+            // 除脂肪指数（FFMI）は数値そのものも添える
+            let ffmiNote = '';
+            (results || []).forEach(c => (c.tests || []).forEach(t => {
+                if (t.def && t.def.name === '除脂肪指数' && t.record && t.score != null) {
+                    ffmiNote = '除脂肪指数は ' + fitnessRecordValueText(t.record) + '（' + fmtScore(t.score) + '点）';
+                    if (t.score >= 5) strengths.push(ffmiNote + 'と、除脂肪体重がしっかりついています');
+                    else if (t.score <= 2) issues.push(ffmiNote + 'と、筋量の土台づくりが伸びしろです');
+                }
+            }));
+            const flexCats = scored.filter(c => c.category.indexOf('柔軟') >= 0);
+            const powerCats = scored.filter(c => c.category === '筋力' || c.category === 'プライオ');
+            if (flexCats.length && powerCats.length) {
+                const flexAvg = flexCats.reduce((s, c) => s + c.avg, 0) / flexCats.length;
+                const powAvg = powerCats.reduce((s, c) => s + c.avg, 0) / powerCats.length;
+                if (powAvg - flexAvg >= 1.5) issues.push('パワー系（筋力・プライオ）に対して柔軟系が低めです。出力に見合う可動域づくりがケガ予防にもつながります');
+                else if (flexAvg - powAvg >= 1.5) strengths.push('柔軟性は確保できています。あとは筋力・プライオで出力を乗せる段階です');
+            }
+            let type, summary;
+            const lineLabel = (typeof fitnessLineLabel === 'function') ? fitnessLineLabel(overallAvg) : '';
+            if (overallAvg >= 5) { type = '150キロラインに迫る高水準タイプ'; summary = '総合平均 ' + fmtScore(overallAvg) + '点は150キロラインに迫る水準です。全体の底上げができています。'; }
+            else if (overallAvg >= 3.5) { type = (lineLabel || '130キロライン') + '相当のタイプ'; summary = '総合平均 ' + fmtScore(overallAvg) + '点は' + (lineLabel || '130キロライン') + '相当です。土台はできており、弱いカテゴリを詰めれば次のラインが見えます。'; }
+            else if (overallAvg >= 2.5) { type = (lineLabel || '125キロライン') + '相当のタイプ'; summary = '総合平均 ' + fmtScore(overallAvg) + '点は' + (lineLabel || '125キロライン') + '相当です。得意なカテゴリを伸ばしつつ、最低カテゴリの引き上げが課題です。'; }
+            else if (overallAvg >= 1.5) { type = '基礎づくりの段階'; summary = '総合平均 ' + fmtScore(overallAvg) + '点と、まだ基礎づくりの段階です。まず一番低いカテゴリから取り組むと効率的です。'; }
+            else { type = '土台づくりから始める段階'; summary = '総合平均 ' + fmtScore(overallAvg) + '点です。記録を重ねながら、筋量と基礎体力の土台づくりから始めましょう。'; }
+            if (best && worst && best.category !== worst.category) summary += ' 最も高いのは' + best.category + '（' + fmtScore(best.avg) + '点）、最も低いのは' + worst.category + '（' + fmtScore(worst.avg) + '点）です。';
+            const unmeasured = (results || []).filter(c => c.avg == null).map(c => c.category);
+            return { type: type, summary: summary, strengths: strengths.slice(0, 3), issues: issues.slice(0, 3), note: unmeasured.length ? ('未採点のカテゴリ（' + unmeasured.join('・') + '）はコメントに含めていません') : '' };
+        }
 
         // 投手の成績ライン（選手オブジェクトの pitching）を正規化して返す。
         // 従来の { wp, bk } のみの記録も壊さず、不足フィールドは 0 で補う。
@@ -12747,12 +13112,64 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 return avgB - avgA || b.h - a.h;
             });
 
-            if (list.length === 0) {
+            // 保護者ログイン：表示は「お子さまの行＋チーム平均の行」だけにする。
+            // チーム平均は絞り込み前の全選手の合算から率を計算する（チーム成績と同じ考え方）。
+            let displayList = list;
+            let parentAvgRowHtml = '';
+            if (typeof isParentLogin === 'function' && isParentLogin()) {
+                if (list.length > 0) {
+                    const agg = { pa: 0, ab: 0, h: 0, rbi: 0, r: 0, so: 0, bbHbp: 0, sacSf: 0, sf: 0, bb: 0, hbp: 0, sac: 0, b2: 0, b3: 0, hr: 0, sb: 0, cs: 0, sacFail: 0 };
+                    list.forEach(p => { Object.keys(agg).forEach(k => { agg[k] += p[k] || 0; }); });
+                    const art = computeBatterRates(agg);
+                    parentAvgRowHtml = `
+                    <tr class="bg-amber-50 font-bold">
+                        <td class="py-2.5 px-3 font-sans font-bold text-amber-900">チーム平均</td>
+                        <td class="py-2.5 px-3 text-center font-extrabold text-amber-900">${fmtRate3(art.ops)}</td>
+                        <td class="py-2.5 px-3 text-center text-amber-900">${fmtRate3(art.obp)}</td>
+                        <td class="py-2.5 px-3 text-center text-amber-900">${fmtRate3(art.iso)}</td>
+                        <td class="py-2.5 px-3 text-center text-amber-900">${fmtRate3(art.isod)}</td>
+                        <td class="py-2.5 px-3 text-center text-amber-900">${fmtPct1(art.bbPct)}</td>
+                        <td class="py-2.5 px-3 text-center text-amber-900">${fmtPct1(art.soPct)}</td>
+                        <td class="py-2.5 px-3 text-center text-amber-900">${fmtPct1(art.sbPct)}</td>
+                        <td class="py-2.5 px-3 text-center text-amber-900">${fmtPct1(art.shPct)}</td>
+                        <td class="py-2.5 px-3 text-center font-extrabold text-amber-900">${fmtRate3(art.avg)}</td>
+                        <td class="py-2.5 px-3 text-center text-amber-900">${fmtRate3(art.slg)}</td>
+                        <td class="py-2.5 px-2 text-center text-amber-900">―</td>
+                        <td class="py-2.5 px-2 text-center text-amber-900">${agg.hr}</td>
+                        <td class="py-2.5 px-2 text-center text-amber-900">${agg.so}</td>
+                        <td class="py-2.5 px-2 text-center text-amber-900">${agg.bbHbp}</td>
+                        <td class="py-2.5 px-2 text-center text-amber-900">${agg.sacSf}</td>
+                        <td class="py-2.5 px-2 text-center text-amber-900">${agg.sb}</td>
+                    </tr>`;
+                }
+                displayList = parentPlayerName ? list.filter(p => p.name === parentPlayerName) : [];
+                if (ownLabelEl) {
+                    ownLabelEl.textContent = parentPlayerName
+                        ? ('保護者表示：' + parentPlayerName + 'さんの成績とチーム平均のみ表示しています（他の部員の成績は表示されません）')
+                        : '保護者表示：お子さまを選択すると、その成績とチーム平均が表示されます（他の部員の成績は表示されません）';
+                }
+            }
+
+            // 自動コメント用のチーム平均（絞り込み前の全選手合算）
+            let batterTeamAvgRt = null;
+            if (list.length > 0) {
+                const aggAll = { pa: 0, ab: 0, h: 0, so: 0, bb: 0, hbp: 0, sf: 0, sac: 0, sacFail: 0, b2: 0, b3: 0, hr: 0, sb: 0, cs: 0 };
+                list.forEach(p => { Object.keys(aggAll).forEach(k => { aggAll[k] += p[k] || 0; }); });
+                batterTeamAvgRt = computeBatterRates(aggAll);
+            }
+
+            if (displayList.length === 0 && !parentAvgRowHtml) {
                 tbody.innerHTML = '<tr><td colspan="17" class="py-8 text-center text-slate-400 font-sans">試合データがありません。</td></tr>';
+                renderBatterAutoComments([], null);
+                return;
+            }
+            if (displayList.length === 0 && parentAvgRowHtml) {
+                tbody.innerHTML = '<tr><td colspan="17" class="py-6 text-center text-slate-400 font-sans">' + (parentPlayerName ? (parentPlayerName + 'さんの打者成績はまだありません。') : 'お子さまが未選択です。ヘッダーのボタンから選択してください。') + '</td></tr>' + parentAvgRowHtml;
+                renderBatterAutoComments([], null);
                 return;
             }
 
-            tbody.innerHTML = list.map(p => {
+            tbody.innerHTML = displayList.map(p => {
                 const rt = computeBatterRates(p);
                 return `
                     <tr class="hover:bg-slate-50">
@@ -12775,7 +13192,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                         <td class="py-2.5 px-2 text-center">${p.sb}</td>
                     </tr>
                 `;
-            }).join('');
+            }).join('') + parentAvgRowHtml;
+            renderBatterAutoComments(displayList, batterTeamAvgRt);
             __restoreTableSort('aggregated-player-tbody');
         }
 
@@ -20139,12 +20557,62 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             rows = rows.filter(r => r.entryYear ? isPlayerInSelectedYear(r) : isNameInSelectedYear(r.name));
             rows.sort((a, b) => ((b.strike ? b.strike.total : 0) - (a.strike ? a.strike.total : 0)) || ((b.line ? b.line.outs : 0) - (a.line ? a.line.outs : 0)));
 
+            // 自動コメント用のチーム平均（保護者絞り込み前の全投手合算）
+            let pitcherTeamAvgRt = null;
+            if (rows.length > 0) {
+                const aggL0 = { outs: 0, bf: 0, h: 0, bb: 0, so: 0, r: 0, er: 0, ir: 0, irs: 0 };
+                let aggP0 = 0;
+                rows.forEach(r => { const L0 = r.line || {}; Object.keys(aggL0).forEach(k => { aggL0[k] += L0[k] || 0; }); if (r.strike) aggP0 += r.strike.total || 0; });
+                pitcherTeamAvgRt = computePitcherRates(Object.assign({}, aggL0, { pitches: aggP0 }));
+            }
+
+            // 保護者ログイン：表示は「お子さまの行＋チーム平均の行」だけにする。
+            // チーム平均は絞り込み前の全投手の合算から計算する。
+            let parentPitcherAvgRowHtml = '';
+            if (typeof isParentLogin === 'function' && isParentLogin()) {
+                if (rows.length > 0) {
+                    const aggL = { outs: 0, bf: 0, h: 0, bb: 0, so: 0, r: 0, er: 0, ir: 0, irs: 0 };
+                    let aggPitches = 0, aggStrikes = 0, aggFp = 0, aggFpTotal = 0;
+                    rows.forEach(r => {
+                        const L = r.line || {};
+                        Object.keys(aggL).forEach(k => { aggL[k] += L[k] || 0; });
+                        if (r.strike) { aggPitches += r.strike.total || 0; aggStrikes += r.strike.strikes || 0; aggFp += r.strike.firstPitchStrikes || 0; aggFpTotal += r.strike.firstPitchTotal || 0; }
+                    });
+                    const art = computePitcherRates(Object.assign({}, aggL, { pitches: aggPitches }));
+                    parentPitcherAvgRowHtml = `
+                <tr class="bg-amber-50 font-bold">
+                    <td class="py-2.5 px-3 font-sans font-bold text-amber-900">チーム平均</td>
+                    <td class="py-2.5 px-3 text-center font-extrabold text-amber-900">${fmtDecimal2(art.kbb)}</td>
+                    <td class="py-2.5 px-3 text-center text-amber-900">${fmtDecimal2(art.bbk)}</td>
+                    <td class="py-2.5 px-3 text-center font-bold text-amber-900">${fmtDecimal2(art.whip)}</td>
+                    <td class="py-2.5 px-3 text-center text-amber-900">${fmtDecimal2(art.k9)}</td>
+                    <td class="py-2.5 px-3 text-center text-amber-900">${fmtDecimal2(art.bb9)}</td>
+                    <td class="py-2.5 px-3 text-center text-amber-900">${fmtDecimal2(art.p9)}</td>
+                    <td class="py-2.5 px-3 text-center text-amber-900">${fmtPct1(art.irPct)}</td>
+                    <td class="py-2.5 px-3 text-center font-extrabold text-amber-900">${fmtDecimal2(art.era)}</td>
+                    <td class="py-2.5 px-2 text-center text-amber-900">${art.ipText}</td>
+                    <td class="py-2.5 px-2 text-center text-amber-900">${aggL.bb}</td>
+                    <td class="py-2.5 px-3 text-center font-extrabold text-amber-900">${aggPitches > 0 ? fmtStrikeRate(aggStrikes, aggPitches) : '-'}</td>
+                    <td class="py-2.5 px-3 text-center font-bold text-amber-900">${aggFpTotal > 0 ? fmtStrikeRate(aggFp, aggFpTotal) : '-'}</td>
+                </tr>`;
+                }
+                rows = parentPlayerName ? rows.filter(r => r.name === parentPlayerName) : [];
+                if (rows.length === 0 && parentPitcherAvgRowHtml) {
+                    tbody.innerHTML = '<tr><td colspan="13" class="py-6 text-center text-slate-400 font-sans">' + (parentPlayerName ? (parentPlayerName + 'さんの投手記録はまだありません。') : 'お子さまが未選択です。ヘッダーのボタンから選択してください。') + '</td></tr>' + parentPitcherAvgRowHtml;
+                    if (selectEl) selectEl.innerHTML = '';
+                    if (detailEl) detailEl.innerHTML = '';
+                    renderPitcherAutoComments([], null);
+                    return;
+                }
+            }
+
             if (rows.length === 0) {
                 tbody.innerHTML = (allStrike.length === 0 && allLines.length === 0)
                     ? '<tr><td colspan="13" class="py-8 text-center text-slate-400 font-sans">投球記録がありません。</td></tr>'
                     : '<tr><td colspan="13" class="py-8 text-center text-slate-400 font-sans">選択したチームの投手記録がありません。チームの絞り込みを変更してください。</td></tr>';
                 if (selectEl) selectEl.innerHTML = '';
                 if (detailEl) detailEl.innerHTML = '';
+                renderPitcherAutoComments([], null);
                 return;
             }
 
@@ -20170,7 +20638,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                     <td class="py-2.5 px-3 text-center font-bold text-slate-800">${st ? fmtStrikeRate(st.firstPitchStrikes, st.firstPitchTotal) : '-'}</td>
                 </tr>
             `;
-            }).join('');
+            }).join('') + parentPitcherAvgRowHtml;
+            renderPitcherAutoComments(rows, pitcherTeamAvgRt);
             __restoreTableSort('aggregated-pitcher-tbody');
 
             const strikeRows = rows.filter(r => r.strike).map(r => r.strike);
@@ -20193,6 +20662,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         // 例外にならないよう、すべての参照を防御的に行う。
         let scoreAnalysisTab = 'bunt';
         let scoreAnalysisTeam = 'ALL';
+        let scoreAnalysisBranch = 'own'; // 'own' 自チーム分析 / 'opp' 他チーム分析
         let scoreAnalysisPlayerKey = '';
         let scoreAnalysisPitcherKey = '';
         let scoreAnalysisCache = null;
@@ -20834,7 +21304,90 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             renderScoreAnalysisPitcherDetail();
         }
         function analysisFilterTeam(st) {
-            return scoreAnalysisTeam === 'ALL' || st.team === scoreAnalysisTeam;
+            return analysisTeamInScope(st.team);
+        }
+
+        // 分析の分岐（自チーム／他チーム）と対象チーム選択を合わせた対象判定。
+        // 自チーム分析では自チームの記録だけ、他チーム分析では選択した他チーム
+        // （'ALL' はすべての他チーム）の記録だけを対象にする。
+        function analysisTeamInScope(teamName) {
+            if (scoreAnalysisBranch === 'own') return isOwnTeamName(teamName);
+            if (isOwnTeamName(teamName)) return false;
+            return scoreAnalysisTeam === 'ALL' || teamName === scoreAnalysisTeam;
+        }
+
+        function switchScoreAnalysisBranch(branch) {
+            scoreAnalysisBranch = branch === 'opp' ? 'opp' : 'own';
+            if (scoreAnalysisBranch === 'own') scoreAnalysisTeam = 'ALL';
+            renderScoreAnalysis();
+        }
+
+        // 分岐ボタンの見た目・対象チームプルダウン・起用アドバイス枠の表示を分岐に同期する
+        function syncScoreAnalysisBranchUI(teamNames) {
+            const own = scoreAnalysisBranch === 'own';
+            [['own', own], ['opp', !own]].forEach(([b, active]) => {
+                const btn = document.getElementById('btn-analysis-branch-' + b);
+                if (!btn) return;
+                btn.setAttribute('aria-selected', active ? 'true' : 'false');
+                btn.className = 'flex items-center justify-center gap-2 px-3 py-3 rounded-lg text-sm font-extrabold transition ' + (active ? 'bg-teal-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200');
+            });
+            const wrap = document.getElementById('analysis-team-filter-wrap');
+            if (wrap) wrap.classList.toggle('hidden', own);
+            const advice = document.getElementById('analysis-advice-card');
+            if (advice) advice.classList.toggle('hidden', !own);
+            const teamSel = document.getElementById('analysis-team-filter');
+            if (teamSel && !own) {
+                const oppNames = (teamNames || []).filter(n => !isOwnTeamName(n));
+                if (scoreAnalysisTeam !== 'ALL' && oppNames.indexOf(scoreAnalysisTeam) === -1) scoreAnalysisTeam = 'ALL';
+                teamSel.innerHTML = '<option value="ALL">すべての他チーム</option>' + oppNames.map(t => `<option value="${escAnalysis(t)}" ${t === scoreAnalysisTeam ? 'selected' : ''}>${escAnalysis(t)}</option>`).join('');
+                teamSel.value = scoreAnalysisTeam;
+            }
+            if (own && lineupAdviceOpen) renderLineupAdvice();
+        }
+
+        // 盗塁集計（チーム別）を合算する。他チーム分析の「すべての他チーム」や
+        // 自チーム分析（自チーム名が複数ある場合）の合算表示に使う。
+        function mergeStealTeamStats(list) {
+            const agg = newStealTimingStats('合算', '');
+            (list || []).forEach(t => {
+                agg.sbTotal += t.sbTotal || 0; agg.csTotal += t.csTotal || 0;
+                agg.att += t.att || 0; agg.ok += t.ok || 0; agg.ng += t.ng || 0;
+                ANALYSIS_COUNT_KEYS.forEach(c => {
+                    const s = t.byCount && t.byCount[c];
+                    if (!s) return;
+                    agg.byCount[c].att += s.att || 0; agg.byCount[c].ok += s.ok || 0; agg.byCount[c].ng += s.ng || 0;
+                });
+                [0, 1, 2].forEach(o => {
+                    const s = t.byOuts && t.byOuts[o];
+                    if (!s) return;
+                    agg.byOuts[o].att += s.att || 0; agg.byOuts[o].ok += s.ok || 0; agg.byOuts[o].ng += s.ng || 0;
+                });
+                Object.keys(t.byCountOuts || {}).forEach(k => {
+                    const s = t.byCountOuts[k];
+                    if (!agg.byCountOuts[k]) agg.byCountOuts[k] = { att: 0, ok: 0, ng: 0, outs: s.outs, countKey: s.countKey };
+                    agg.byCountOuts[k].att += s.att || 0; agg.byCountOuts[k].ok += s.ok || 0; agg.byCountOuts[k].ng += s.ng || 0;
+                });
+            });
+            return agg;
+        }
+
+        // 打球集計（チーム別）を合算する（mergeStealTeamStats と同じ用途）
+        function mergeBattedTeamStats(list) {
+            const agg = newBattedStats('合算', '');
+            const zones = ['left', 'center', 'right', 'unknown'];
+            (list || []).forEach(t => {
+                agg.total += t.total || 0; agg.pull += t.pull || 0; agg.oppo += t.oppo || 0; agg.foulTotal += t.foulTotal || 0;
+                zones.forEach(z => { agg.zones[z] += (t.zones && t.zones[z]) || 0; });
+                Object.keys(agg.quality).forEach(q => {
+                    agg.quality[q] += (t.quality && t.quality[q]) || 0;
+                    zones.forEach(z => { agg.matrix[q][z] += (t.matrix && t.matrix[q] && t.matrix[q][z]) || 0; });
+                });
+                Object.keys(agg.foulByQuality).forEach(q => {
+                    agg.foulByQuality[q] += (t.foulByQuality && t.foulByQuality[q]) || 0;
+                    Object.keys(agg.foulMatrix[q]).forEach(d => { agg.foulMatrix[q][d] += (t.foulMatrix && t.foulMatrix[q] && t.foulMatrix[q][d]) || 0; });
+                });
+            });
+            return agg;
         }
 
         function renderScoreAnalysis() {
@@ -20848,12 +21401,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             scoreAnalysisCache = { games: games, bunt: bunt, steal: steal, batted: batted, pickoffs: pickoffs, pitchers: pitchers, approach: approach };
 
             const teamNames = analysisTeamNames(games);
-            if (scoreAnalysisTeam !== 'ALL' && teamNames.indexOf(scoreAnalysisTeam) === -1) scoreAnalysisTeam = 'ALL';
-            const teamSel = document.getElementById('analysis-team-filter');
-            if (teamSel) {
-                teamSel.innerHTML = '<option value="ALL">全チーム</option>' + teamNames.map(t => `<option value="${escAnalysis(t)}" ${t === scoreAnalysisTeam ? 'selected' : ''}>${escAnalysis(t)}</option>`).join('');
-                teamSel.value = scoreAnalysisTeam;
-            }
+            syncScoreAnalysisBranchUI(teamNames);
             const summaryEl = document.getElementById('analysis-data-summary');
             if (summaryEl) {
                 const totalPA = games.reduce((s, g) => s + (Array.isArray(g.atBatRecords) ? g.atBatRecords.length : 0), 0);
@@ -20870,10 +21418,307 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
+        // ================= 起用アドバイス（打順提案） =================
+        // セイバーメトリクス準拠の打順編成ルールをアプリ内で計算する（外部送信なし）。
+        // 打順の価値順は 1＞2＞4＞5＞3＞6＞7＞8＞9 で、選定は価値順
+        // （2→1→4→5→3→6→7→9→8）に行う。OPS・出塁率は打席数でサンプル補正し
+        // （補正値＝（打席数×実測値＋100×チーム平均）÷（打席数＋100））、
+        // 得点圏打率・打点は再現性が低いため評価に使わない。
+        let lineupAdviceOpen = false;
+
+        function toggleLineupAdvice() {
+            lineupAdviceOpen = !lineupAdviceOpen;
+            const el = document.getElementById('analysis-lineup-advice');
+            if (el) el.classList.toggle('hidden', !lineupAdviceOpen);
+            if (lineupAdviceOpen) renderLineupAdvice();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        // 自チーム打者の通算ラインを、進行中＋蓄積の全試合から集計する
+        // （選手成績と同じ batting ライン方式。長打・犠打失敗は保存値優先、無ければ打席記録から復元）
+        function collectAdviceBatters() {
+            if (!globalTeamRosters) { try { globalTeamRosters = loadTeamRosters(); } catch (e) { /* noop */ } }
+            const games = getGamesForScoreAnalysis();
+            const map = {};
+            games.forEach(g => {
+                if (!g || !g.teams) return;
+                const derivedMap = (typeof deriveBatterExtrasFromRecords === 'function') ? deriveBatterExtrasFromRecords(g) : {};
+                ['away', 'home'].forEach(tk => {
+                    const team = g.teams[tk];
+                    if (!team || !Array.isArray(team.players) || !isOwnTeamName(team.name)) return;
+                    team.players.forEach(p => {
+                        if (!p || !p.batting) return;
+                        if (p.dhPitcher && !(p.batting.pa > 0)) return; // DH投手は打席がないため対象外
+                        if (!map[p.name]) map[p.name] = { name: p.name, bats: '', pa: 0, ab: 0, h: 0, b2: 0, b3: 0, hr: 0, bb: 0, hbp: 0, sf: 0, so: 0, sb: 0, cs: 0, sac: 0, sacFail: 0 };
+                        const rec = map[p.name];
+                        const b = p.batting;
+                        rec.pa += b.pa || 0; rec.ab += b.ab || 0; rec.h += b.h || 0;
+                        rec.bb += b.bb || 0; rec.hbp += b.hbp || 0; rec.sf += b.sf || 0; rec.so += b.so || 0;
+                        rec.sb += b.sb || 0; rec.cs += b.cs || 0; rec.sac += b.sac || 0;
+                        const derived = derivedMap[p.id] || { b2: 0, b3: 0, hr: 0, sacFail: 0 };
+                        rec.b2 += (b.b2 !== undefined && b.b2 !== null) ? b.b2 : derived.b2;
+                        rec.b3 += (b.b3 !== undefined && b.b3 !== null) ? b.b3 : derived.b3;
+                        rec.hr += (b.hr !== undefined && b.hr !== null) ? b.hr : derived.hr;
+                        rec.sacFail += (b.sacFail !== undefined && b.sacFail !== null) ? b.sacFail : derived.sacFail;
+                        if (p.bats) rec.bats = p.bats;
+                    });
+                });
+            });
+            // 打席（左右）は名簿の登録を優先する
+            const roster = (globalTeamRosters && globalTeamRosters[getOwnTeamKey()]) || { players: [] };
+            (roster.players || []).forEach(rp => {
+                if (rp && map[rp.name] && rp.bats) map[rp.name].bats = rp.bats;
+            });
+            return Object.values(map).filter(p => p.pa > 0);
+        }
+
+        // 走力の材料：体力測定の 30m走ベスト（無ければ 10m走ベストをチーム内比率で30m換算）
+        function collectAdviceSpeeds() {
+            if (!physicalData) { try { physicalData = loadPhysicalData(); } catch (e) { physicalData = null; } }
+            const ownKey = getOwnTeamKey();
+            const best = {};
+            const recs = (physicalData && Array.isArray(physicalData.fitness)) ? physicalData.fitness : [];
+            recs.forEach(r => {
+                if (!r || r.teamKey !== ownKey) return;
+                if (r.test !== '30m走' && r.test !== '10m走') return;
+                const v = Number(r.value);
+                if (isNaN(v) || v <= 0) return;
+                if (!best[r.playerName]) best[r.playerName] = {};
+                const key = r.test === '30m走' ? 't30' : 't10';
+                if (best[r.playerName][key] == null || v < best[r.playerName][key]) best[r.playerName][key] = v;
+            });
+            let ratio = 2.95;
+            const both = Object.values(best).filter(x => x.t30 != null && x.t10 != null);
+            if (both.length) ratio = both.reduce((s, x) => s + x.t30 / x.t10, 0) / both.length;
+            const out = {};
+            Object.keys(best).forEach(name => {
+                const x = best[name];
+                out[name] = {
+                    t30: x.t30 != null ? x.t30 : null,
+                    t10: x.t10 != null ? x.t10 : null,
+                    speedVal: x.t30 != null ? x.t30 : (x.t10 != null ? x.t10 * ratio : null)
+                };
+            });
+            return out;
+        }
+
+        function buildLineupAdvice() {
+            const batters = collectAdviceBatters();
+            if (!batters.length) return { empty: true, reason: '自チームの打席記録がまだありません。試合のスコアを記録すると、ここに打順提案が表示されます。' };
+            const tot = { pa: 0, ab: 0, h: 0, b2: 0, b3: 0, hr: 0, bb: 0, hbp: 0, sf: 0, so: 0, sb: 0, cs: 0, sac: 0, sacFail: 0 };
+            batters.forEach(p => { Object.keys(tot).forEach(k => { tot[k] += p[k] || 0; }); });
+            const teamRt = computeBatterRates(tot);
+            const speeds = collectAdviceSpeeds();
+            const players = batters.map(p => {
+                const rt = computeBatterRates(p);
+                const sp = speeds[p.name] || { t30: null, t10: null, speedVal: null };
+                const sbAtt = (p.sb || 0) + (p.cs || 0);
+                return Object.assign({}, p, {
+                    rt: rt,
+                    adjOps: (p.pa * rt.ops + 100 * teamRt.ops) / (p.pa + 100),
+                    adjObp: (p.pa * rt.obp + 100 * teamRt.obp) / (p.pa + 100),
+                    t30: sp.t30, t10: sp.t10, speedVal: sp.speedVal,
+                    sbAtt: sbAtt,
+                    // 盗塁は成功率70%以上でのみ走力をプラス評価する（企図が無い選手はタイムのみで評価）
+                    speedUsable: sp.speedVal != null && (sbAtt === 0 || rt.sbPct >= 70)
+                });
+            });
+            const byOps = players.slice().sort((a, b) => b.adjOps - a.adjOps);
+            byOps.forEach((p, i) => { p.opsRank = i + 1; });
+            const byObp = players.slice().sort((a, b) => b.adjObp - a.adjObp);
+            byObp.forEach((p, i) => { p.obpRank = i + 1; });
+            const bySpeed = players.filter(p => p.speedVal != null).sort((a, b) => a.speedVal - b.speedVal);
+            bySpeed.forEach((p, i) => { p.speedRank = i + 1; });
+            players.forEach(p => { if (p.speedRank == null) p.speedRank = null; });
+
+            const notes = [];
+            const used = new Set();
+            const slots = {}; // 打順 -> { player, why: [], runnerUp: {name, text} | null }
+            const remaining = () => players.filter(p => !used.has(p.name));
+            const bestRemainingBy = key => remaining().slice().sort((a, b) => b[key] - a[key])[0] || null;
+            const fmtR = v => fmtRate3(v);
+            const speedText = p => {
+                if (p.t30 != null) return '30m走 ' + p.t30.toFixed(2) + '秒';
+                if (p.t10 != null) return '10m走 ' + p.t10.toFixed(2) + '秒';
+                return '';
+            };
+            const assign = (slot, player, why, runnerUp) => {
+                if (!player) return;
+                used.add(player.name);
+                slots[slot] = { player: player, why: why, runnerUp: runnerUp || null };
+            };
+            const runnerUpBy = (key, label, picked) => {
+                const cand = remaining().filter(p => p.name !== picked.name).sort((a, b) => b[key] - a[key])[0];
+                if (!cand) return null;
+                const diff = Math.abs(picked[key] - cand[key]);
+                return { name: cand.name, text: label + ' ' + fmtR(cand[key]) + '（差 ' + fmtR(diff) + '）。' + cand.name + 'がこの差を逆転すれば入れ替え' };
+            };
+
+            // --- 選定手順 2：2番＝補正OPS1位（出塁率1位と同一で2位が僅差なら1番と振り分け） ---
+            const opsTop = bestRemainingBy('adjOps');
+            const obpSorted = remaining().slice().sort((a, b) => b.adjObp - a.adjObp);
+            let leadoffFromSplit = null;
+            if (opsTop && obpSorted[0] && obpSorted[0].name === opsTop.name && obpSorted[1] && (obpSorted[0].adjObp - obpSorted[1].adjObp) <= 0.020) {
+                leadoffFromSplit = obpSorted[1];
+                notes.push('2番の' + opsTop.name + 'は補正出塁率もチーム1位ですが、2位の' + leadoffFromSplit.name + 'と僅差（' + fmtR(obpSorted[0].adjObp - obpSorted[1].adjObp) + '）のため、' + opsTop.name + 'を2番、' + leadoffFromSplit.name + 'を1番に振り分けました');
+            }
+            if (opsTop) {
+                const why = ['補正OPS ' + fmtR(opsTop.adjOps) + '（チーム' + opsTop.opsRank + '位）＝チーム最強打者', '出塁率 ' + fmtR(opsTop.rt.obp)];
+                const st = speedText(opsTop);
+                if (st && opsTop.speedUsable) why.push('走力：' + st);
+                assign(2, opsTop, why, runnerUpBy('adjOps', '補正OPS', opsTop));
+            }
+            // --- 選定手順 3：1番＝残りの中で出塁率1位 ---
+            const p1 = leadoffFromSplit || bestRemainingBy('adjObp');
+            if (p1) {
+                const why = ['補正出塁率 ' + fmtR(p1.adjObp) + '（チーム' + p1.obpRank + '位）', '四球率 ' + fmtPct1(p1.rt.bbPct) + '・三振率 ' + fmtPct1(p1.rt.soPct)];
+                if (p1.sbAtt >= 1 && p1.rt.sbPct >= 70) why.push('盗塁成功率 ' + fmtPct1(p1.rt.sbPct) + '（' + p1.sb + '成功）と走れる');
+                const st = speedText(p1);
+                if (st && p1.speedUsable) why.push('走力：' + st);
+                assign(1, p1, why, runnerUpBy('adjObp', '補正出塁率', p1));
+            }
+            // --- 選定手順 4：4番＝残りOPS1位、5番＝2位、3番＝3位 ---
+            const p4 = bestRemainingBy('adjOps');
+            if (p4) assign(4, p4, ['補正OPS ' + fmtR(p4.adjOps) + '（チーム' + p4.opsRank + '位）', 'ISO ' + fmtR(p4.rt.iso) + '（長打力）', '四球率 ' + fmtPct1(p4.rt.bbPct)], runnerUpBy('adjOps', '補正OPS', p4));
+            const p5 = bestRemainingBy('adjOps');
+            if (p5) assign(5, p5, ['補正OPS ' + fmtR(p5.adjOps) + '（チーム' + p5.opsRank + '位）', 'ISO ' + fmtR(p5.rt.iso) + '（4番を歩かせた相手への罰になる長打力）'], runnerUpBy('adjOps', '補正OPS', p5));
+            const p3 = bestRemainingBy('adjOps');
+            if (p3) assign(3, p3, ['補正OPS ' + fmtR(p3.adjOps) + '（チーム' + p3.opsRank + '位）', '三振率 ' + fmtPct1(p3.rt.soPct) + '（コンタクト）'], runnerUpBy('adjOps', '補正OPS', p3));
+            // --- 選定手順 5：6番・7番＝残りのOPS順 ---
+            const p6 = bestRemainingBy('adjOps');
+            if (p6) assign(6, p6, ['補正OPS ' + fmtR(p6.adjOps) + '（チーム' + p6.opsRank + '位）', '三振率 ' + fmtPct1(p6.rt.soPct) + '（コンタクト）'], runnerUpBy('adjOps', '補正OPS', p6));
+            const p7 = bestRemainingBy('adjOps');
+            if (p7) assign(7, p7, ['補正OPS ' + fmtR(p7.adjOps) + '（チーム' + p7.opsRank + '位）'], runnerUpBy('adjOps', '補正OPS', p7));
+            // --- 選定手順 6：9番＝残りの中で出塁率最高、8番＝残り ---
+            const p9 = bestRemainingBy('adjObp');
+            if (p9) {
+                const why = ['補正出塁率 ' + fmtR(p9.adjObp) + '（残りの中で最高）＝第二の1番', '四球率 ' + fmtPct1(p9.rt.bbPct)];
+                if (p9.sbAtt >= 1 && p9.rt.sbPct >= 70) why.push('盗塁成功率 ' + fmtPct1(p9.rt.sbPct) + 'と走れる');
+                const st = speedText(p9);
+                if (st && p9.speedUsable) why.push('走力：' + st);
+                assign(9, p9, why, runnerUpBy('adjObp', '補正出塁率', p9));
+            }
+            const p8 = bestRemainingBy('adjOps');
+            if (p8) {
+                const why = ['補正OPS ' + fmtR(p8.adjOps) + '（チーム' + p8.opsRank + '位）'];
+                const bench = remaining().filter(p => p.name !== p8.name).sort((a, b) => b.adjOps - a.adjOps)[0];
+                assign(8, p8, why, bench ? { name: bench.name, text: '補正OPS ' + fmtR(bench.adjOps) + '（差 ' + fmtR(Math.abs(p8.adjOps - bench.adjOps)) + '）。' + bench.name + 'がこの差を逆転すれば入れ替え' } : null);
+            }
+
+            // --- 例外調整①：OPS差.050以内なら走力の高い選手を1・2・9番へ繰り上げ ---
+            // 繰り上げ元は、対象打順より価値の低い打順（価値順 1＞2＞4＞5＞3＞6＞7＞8＞9）に限る
+            const valueRank = { 1: 0, 2: 1, 4: 2, 5: 3, 3: 4, 6: 5, 7: 6, 9: 7, 8: 8 };
+            [1, 2, 9].forEach(slot => {
+                const cur = slots[slot];
+                if (!cur) return;
+                const occ = cur.player;
+                const cands = Object.keys(slots).map(Number)
+                    .filter(s => s !== slot && slots[s] && valueRank[s] > valueRank[slot])
+                    .map(s => ({ slot: s, player: slots[s].player }))
+                    .filter(x => x.player.speedUsable && x.player.speedRank != null
+                        && Math.abs(x.player.adjOps - occ.adjOps) <= 0.050
+                        && (occ.speedRank == null || x.player.speedRank < occ.speedRank));
+                if (!cands.length) return;
+                cands.sort((a, b) => a.player.speedRank - b.player.speedRank);
+                const pick = cands[0];
+                const other = slots[pick.slot];
+                // 根拠（why）は選手に付いて移動し、次点候補は打順側に残す
+                slots[pick.slot] = { player: occ, why: cur.why, runnerUp: other.runnerUp };
+                slots[slot] = { player: pick.player, why: other.why.concat(['走力で繰り上げ：補正OPS差 ' + fmtR(Math.abs(pick.player.adjOps - occ.adjOps)) + '（.050以内）で、' + speedText(pick.player) + 'の走力を優先']), runnerUp: cur.runnerUp };
+                notes.push('例外調整：' + pick.player.name + '（' + pick.slot + '番→' + slot + '番）と' + occ.name + 'を入れ替えました。補正OPS差が.050以内のため、走力（' + speedText(pick.player) + '）を優先しています');
+            });
+
+            // --- 例外調整②：左打者3人以上連続は、OPS差.030以内で隣と入れ替えて崩す ---
+            const isLeft = p => p && String(p.bats || '').indexOf('左') !== -1;
+            for (let guard = 0; guard < 9; guard++) {
+                const order = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(s => slots[s]);
+                let swapped = false;
+                for (let i = 0; i + 2 < order.length; i++) {
+                    const a = slots[order[i]].player, b = slots[order[i + 1]].player, c = slots[order[i + 2]].player;
+                    if (!(isLeft(a) && isLeft(b) && isLeft(c))) continue;
+                    // まず3人目の左打者を、次の打順の右（両）打者と入れ替える
+                    const nextSlot = order[i + 3];
+                    if (nextSlot != null && !isLeft(slots[nextSlot].player) && Math.abs(slots[nextSlot].player.adjOps - c.adjOps) <= 0.030) {
+                        const tmp = slots[order[i + 2]];
+                        slots[order[i + 2]] = slots[nextSlot];
+                        slots[nextSlot] = tmp;
+                        notes.push('例外調整：左打者が3人連続する並びを避けるため、' + c.name + 'と' + slots[order[i + 2]].player.name + 'を入れ替えました（補正OPS差.030以内）');
+                        swapped = true;
+                        break;
+                    }
+                    // 次の打順と入れ替えられない場合（並びの末尾など）は、1人目の左打者を
+                    // 直前の右（両）打者と入れ替えて連続を崩す
+                    const prevSlot = order[i - 1];
+                    if (prevSlot != null && !isLeft(slots[prevSlot].player) && Math.abs(slots[prevSlot].player.adjOps - a.adjOps) <= 0.030) {
+                        const tmp = slots[order[i]];
+                        slots[order[i]] = slots[prevSlot];
+                        slots[prevSlot] = tmp;
+                        notes.push('例外調整：左打者が3人連続する並びを避けるため、' + a.name + 'と' + slots[order[i]].player.name + 'を入れ替えました（補正OPS差.030以内）');
+                        swapped = true;
+                        break;
+                    }
+                }
+                if (!swapped) break;
+            }
+
+            // --- 起用メモ（ベンチの使い方） ---
+            const benchPlayers = players.filter(p => !used.has(p.name));
+            const memos = [];
+            const pinch = benchPlayers.slice().sort((a, b) => b.adjOps - a.adjOps)[0];
+            if (pinch) memos.push('代打の第一候補は' + pinch.name + '（補正OPS ' + fmtR(pinch.adjOps) + '）。ベンチで最も打てる選手です');
+            const runnerCand = benchPlayers.filter(p => p.speedUsable && p.speedRank != null).sort((a, b) => a.speedRank - b.speedRank)[0];
+            if (runnerCand) memos.push('代走には' + runnerCand.name + '（' + speedText(runnerCand) + (runnerCand.sbAtt >= 1 ? '・盗塁成功率 ' + fmtPct1(runnerCand.rt.sbPct) : '') + '）。終盤の1点を狙う場面で使えます');
+            const buntCand = players.filter(p => (p.sac + p.sacFail) >= 3).sort((a, b) => b.rt.shPct - a.rt.shPct)[0];
+            if (buntCand) memos.push('犠打は' + buntCand.name + 'が最も確実です（成功率 ' + fmtPct1(buntCand.rt.shPct) + '、' + (buntCand.sac + buntCand.sacFail) + '回）。送りバントの場面ではこの選手の打順を意識してください');
+            Object.keys(slots).forEach(s => {
+                const p = slots[s].player;
+                if (p.pa < 20) memos.push(p.name + 'は打席数 ' + p.pa + ' とサンプルが少なく、補正でチーム平均に寄せています。起用しながら数字の変化を見てください');
+            });
+
+            return { empty: false, slots: slots, notes: notes, memos: memos, teamRt: teamRt, playerCount: players.length, filledCount: Object.keys(slots).length };
+        }
+
+        function renderLineupAdvice() {
+            const el = document.getElementById('analysis-lineup-advice');
+            if (!el) return;
+            const adv = buildLineupAdvice();
+            if (adv.empty) {
+                el.innerHTML = '<p class="px-4 py-6 text-[13px] text-slate-400 italic text-center">' + escAnalysis(adv.reason) + '</p>';
+                return;
+            }
+            const roleLabel = { 1: '出塁して上位打線につなぐ', 2: 'チーム最強打者', 3: '残りの上位打者', 4: '残りの最強打者（得点圏打席が最多）', 5: '4番の次を担う長打力', 6: '残りのOPS最上位', 7: 'OPS順', 8: '最弱打者', 9: '第二の1番' };
+            const rows = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(s => adv.slots[s]).map(s => {
+                const slot = adv.slots[s];
+                const p = slot.player;
+                const batsLabel = p.bats ? '（' + escAnalysis(p.bats) + '打）' : '';
+                return '<tr class="hover:bg-slate-50 align-top">'
+                    + '<td class="py-2.5 px-3 text-center font-extrabold text-teal-800 whitespace-nowrap">' + s + '番</td>'
+                    + '<td class="py-2.5 px-3 whitespace-nowrap"><span class="font-extrabold text-slate-900">' + escAnalysis(p.name) + '</span><span class="text-[11px] text-slate-500">' + batsLabel + '</span>'
+                    + '<span class="block text-[11px] text-slate-500">打席 ' + p.pa + '・打率 ' + fmtRate3(p.rt.avg) + '・OPS ' + fmtRate3(p.rt.ops) + '</span></td>'
+                    + '<td class="py-2.5 px-3"><span class="block text-[11px] font-bold text-slate-400">' + escAnalysis(roleLabel[s]) + '</span>'
+                    + slot.why.map(w => '<span class="block text-[12px] text-slate-700 leading-relaxed">・' + escAnalysis(w) + '</span>').join('') + '</td>'
+                    + '<td class="py-2.5 px-3 text-[12px] text-slate-600 leading-relaxed">' + (slot.runnerUp ? '<span class="font-bold text-slate-700">次点：' + escAnalysis(slot.runnerUp.name) + '</span><span class="block">' + escAnalysis(slot.runnerUp.text) + '</span>' : '―') + '</td>'
+                    + '</tr>';
+            }).join('');
+            const notesHtml = adv.notes.length ? '<div class="mt-3 space-y-1">' + adv.notes.map(n => '<p class="text-[12px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-relaxed">' + escAnalysis(n) + '</p>').join('') + '</div>' : '';
+            const memosHtml = adv.memos.length ? '<div class="mt-4"><h4 class="text-[13px] font-extrabold text-slate-900 flex items-center gap-2"><i data-lucide="lightbulb" class="w-4 h-4 text-teal-600"></i>起用メモ</h4><ul class="mt-2 space-y-1.5">' + adv.memos.map(m => '<li class="text-[13px] text-slate-700 leading-relaxed flex gap-1.5"><span class="shrink-0">・</span><span>' + escAnalysis(m) + '</span></li>').join('') + '</ul></div>' : '';
+            el.innerHTML = '<div class="p-4">'
+                + '<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h4 class="text-sm font-extrabold text-slate-900">打順提案</h4>'
+                + '<span class="text-[11px] font-bold text-slate-500">対象：打席記録のある自チーム選手 ' + adv.playerCount + '名／チーム平均 OPS ' + fmtRate3(adv.teamRt.ops) + '・出塁率 ' + fmtRate3(adv.teamRt.obp) + '</span></div>'
+                + (adv.filledCount < 9 ? '<p class="mt-2 text-[12px] font-bold text-rose-600">打席記録のある選手が' + adv.playerCount + '名のため、' + adv.filledCount + '番までの提案です。</p>' : '')
+                + '<div class="overflow-x-auto mt-3 border border-slate-200 rounded-xl"><table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[720px]">'
+                + '<thead><tr class="bg-slate-900 text-slate-200 font-semibold"><th class="py-2.5 px-3 text-center">打順</th><th class="py-2.5 px-3">選手</th><th class="py-2.5 px-3">選定根拠（指標と順位）</th><th class="py-2.5 px-3">次点候補と入れ替え条件</th></tr></thead>'
+                + '<tbody class="divide-y divide-slate-200">' + rows + '</tbody></table></div>'
+                + notesHtml + memosHtml
+                + '<p class="mt-3 text-[11px] text-slate-400 leading-relaxed">編成ルール：打順の価値順は 1＞2＞4＞5＞3＞6＞7＞8＞9。選定は価値順（2→1→4→5→3→6→7→9→8）に行い、OPS・出塁率は補正値＝（打席数×実測値＋100×チーム平均）÷（打席数＋100）でサンプル補正しています。走力は体力測定の30m走（無ければ10m走）ベストで判定し、盗塁は成功率70%以上の選手だけをプラス評価します。得点圏打率・打点は再現性が低いため使っていません。</p>'
+                + '</div>';
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
         function renderAnalysisBuntPanel() {
             const cache = scoreAnalysisCache;
             if (!cache) return;
-            const teams = cache.bunt.teams.filter(t => scoreAnalysisTeam === 'ALL' || t.name === scoreAnalysisTeam);
+            const teams = cache.bunt.teams.filter(t => analysisTeamInScope(t.name));
             const teamTbody = document.getElementById('analysis-bunt-team-tbody');
             if (teamTbody) {
                 teamTbody.innerHTML = teams.length === 0
@@ -21013,8 +21858,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         function renderAnalysisStealPanel() {
             const cache = scoreAnalysisCache;
             if (!cache) return;
-            const teams = cache.steal.teams.filter(t => scoreAnalysisTeam === 'ALL' || t.name === scoreAnalysisTeam);
-            const agg = scoreAnalysisTeam === 'ALL' ? cache.steal.all : (teams[0] || newStealTimingStats(scoreAnalysisTeam, scoreAnalysisTeam));
+            const teams = cache.steal.teams.filter(t => analysisTeamInScope(t.name));
+            const agg = mergeStealTeamStats(teams);
             const sumSb = teams.reduce((s, t) => s + t.sbTotal, 0);
             const sumCs = teams.reduce((s, t) => s + t.csTotal, 0);
             let topTiming = null;
@@ -21109,8 +21954,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         function renderAnalysisBattedPanel() {
             const cache = scoreAnalysisCache;
             if (!cache) return;
-            const teams = cache.batted.teams.filter(t => scoreAnalysisTeam === 'ALL' || t.name === scoreAnalysisTeam);
-            const agg = scoreAnalysisTeam === 'ALL' ? cache.batted.all : (teams[0] || newBattedStats(scoreAnalysisTeam, scoreAnalysisTeam));
+            const teams = cache.batted.teams.filter(t => analysisTeamInScope(t.name));
+            const agg = mergeBattedTeamStats(teams);
             const qualityDen = (st) => st.quality.grounder + st.quality.fly + st.quality.liner;
             const teamTbody = document.getElementById('analysis-batted-team-tbody');
             if (teamTbody) {
@@ -21190,7 +22035,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         function renderAnalysisPickoffPanel() {
             const cache = scoreAnalysisCache;
             if (!cache) return;
-            const pitchers = cache.pickoffs.filter(p => p.total > 0 && (scoreAnalysisTeam === 'ALL' || p.team === scoreAnalysisTeam))
+            const pitchers = cache.pickoffs.filter(p => p.total > 0 && analysisTeamInScope(p.team))
                 .sort((a, b) => b.total - a.total);
             const totalAll = pitchers.reduce((s, p) => s + p.total, 0);
             const atBats = pitchers.reduce((s, p) => s + p.atBatCount, 0);
@@ -21249,7 +22094,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         function renderAnalysisPitcherPanel() {
             const cache = scoreAnalysisCache;
             if (!cache) return;
-            const pitchers = cache.pitchers.filter(p => scoreAnalysisTeam === 'ALL' || p.team === scoreAnalysisTeam)
+            const pitchers = cache.pitchers.filter(p => analysisTeamInScope(p.team))
                 .sort((a, b) => b.total - a.total);
             const tbody = document.getElementById('analysis-pitcher-tbody');
             if (tbody) {
@@ -21320,7 +22165,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         function renderAnalysisApproachPanel() {
             const cache = scoreAnalysisCache;
             if (!cache) return;
-            const teams = cache.approach.teams.filter(t => scoreAnalysisTeam === 'ALL' || t.name === scoreAnalysisTeam);
+            const teams = cache.approach.teams.filter(t => analysisTeamInScope(t.name));
             const avgPitches = (st) => st.pa > 0 ? (Math.round((st.pitches / st.pa) * 10) / 10) : '―';
             const teamTbody = document.getElementById('analysis-approach-team-tbody');
             if (teamTbody) {
@@ -21552,6 +22397,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         const __PITCHER_NOTE = '※ K/BB＝奪三振÷与四球／BB/K＝与四球÷奪三振／WHIP＝（被安打＋与四球）÷投球回／K/9＝奪三振×9÷投球回／BB/9＝与四球×9÷投球回／球数/9＝投球数×9÷投球回／IR率＝継承走者の生還数÷継承走者総数／ERA（防御率）＝自責点×9÷投球回。投球回はアウト数から計算し1/3回・2/3回の端数も正確に扱います（表示は野球表記：2.1＝2回1/3）。分母が0の場合は 0.00 または 0.0% と表示します。';
         // 個人成績のExcel出力。scope: 'all' | 'batter' | 'pitcher'
         function exportPlayerStatsExcel(scope) {
+            // 保護者は個人成績のExcel出力を使えない（カウント別シートに他の投手の記録が含まれるため）
+            if (typeof isParentLogin === 'function' && isParentLogin()) { showToast('保護者ログインではExcel出力は利用できません', 'warning'); return; }
             const mode = scope || 'all';
             if (getArchivedGames().length === 0) { showToast('蓄積された試合データがありません。試合終了時にデータをストックするとExcel出力できます', 'warning'); return; }
             const filterEl = document.getElementById('filter-player-team');
@@ -21707,31 +22554,308 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 }
             };
         })();
-        let loginRole = null; // 'coach'（指導者） | 'player'（部員） | null（未ログイン）
+        let loginRole = null; // 'coach'（指導者） | 'player'（部員） | 'parent'（保護者） | null（未ログイン）
+
+        // ================= 保護者ログイン（お子さまの情報＋チーム平均のみ） =================
+        // 保護者はログイン後にお子さま（自チームの選手）を1人選ぶ。選んだ選手は
+        // sessionStorage に保持し、成績・体力測定の表示はその選手とチーム平均
+        // だけに絞る。他の部員の個人情報は一切表示しない。
+        const PARENT_PLAYER_KEY = 'baseball_parent_player_v1';
+        let parentPlayerId = null;   // お子さまの選手ID（名簿の player.id）
+        let parentPlayerName = '';   // お子さまの選手名（成績は名前で集計されるため表示判定はこちらを使う）
 
         // ============================================================
-        // 【パスワードを後から追加する場所】
-        // 現在はパスワードなし：ボタンで役割を選ぶだけでログインできる。
-        // パスワードを設定する場合は、この checkLoginPassword(role) の中で
-        // 入力されたパスワードと照合し、一致しなければ false を返すよう
-        // 実装すること。ログイン処理（loginAsRole）はこの関数の結果だけを
-        // 見ているので、他の場所は変更不要。
+        // 【保護者ログインパスワード】
+        // 保護者ログインには年度ごとのパスワードが必要。指導者がチーム設定で
+        // 年度ごとに設定し（この端末内に保存）、未設定の年度は初期パスワード
+        // 「西暦の下2桁＋showa」（例：2026年度 → 26showa）を使う。
+        // 指導者・部員ログインにはパスワードは無い。
         // ============================================================
+        const PARENT_PASSWORDS_KEY = 'baseball_parent_passwords_v1';
+
+        // 年度の初期パスワード（西暦の下2桁＋showa）
+        function defaultParentPassword(year) {
+            return String(year).slice(-2) + 'showa';
+        }
+
+        // 指導者が設定した年度別パスワード（{ "2026": "…" }）を読み込む
+        function loadParentPasswords() {
+            try {
+                const saved = safeStorage.getItem(PARENT_PASSWORDS_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && typeof parsed === 'object') return parsed;
+                }
+            } catch (e) { /* 読めなければ未設定扱い */ }
+            return {};
+        }
+
+        // その年度に有効な保護者パスワード（指導者の設定があればそれ、無ければ初期パスワード）
+        function getParentPassword(year) {
+            if (!year) return '';
+            const v = loadParentPasswords()[String(year)];
+            return (typeof v === 'string' && v.trim() !== '') ? v : defaultParentPassword(year);
+        }
+
+        // 保護者パスワードの照合（前後の空白は無視する）
+        function checkParentPassword(year, input) {
+            return String(input == null ? '' : input).trim() === getParentPassword(year);
+        }
+
         function checkLoginPassword(role) {
-            // TODO: パスワード認証を入れる場合はここに実装する（現状は常に許可）
+            // 指導者・部員はパスワードなし（常に許可）。
+            // 保護者は confirmParentPassword() で年度パスワードと照合してから入る。
             return true;
         }
 
+        // ---- 保護者パスワード入力モーダル ----
+        // 年度プルダウンを組み立てる（年度選択モーダルと同じ年度範囲）
+        function fillParentLoginYears() {
+            const sel = document.getElementById('parent-login-year');
+            if (!sel) return;
+            const base = currentFiscalYearDefault();
+            const years = [];
+            for (let y = base + 1; y >= base - 6; y--) years.push(y);
+            if (selectedFiscalYear && years.indexOf(selectedFiscalYear) === -1) years.unshift(selectedFiscalYear);
+            sel.innerHTML = years.map(y => '<option value="' + y + '">' + y + '年度</option>').join('');
+            sel.value = String(selectedFiscalYear || base);
+        }
+
+        // パスワード欄に、その年度の正しいパスワードを入れた状態にする
+        // （デモ版の手間を省くための初期入力。書き換えれば別のパスワードでも照合される）
+        function syncParentLoginPasswordField() {
+            const sel = document.getElementById('parent-login-year');
+            const input = document.getElementById('parent-login-password');
+            const err = document.getElementById('parent-login-error');
+            if (err) err.classList.add('hidden');
+            if (input && sel) input.value = getParentPassword(parseInt(sel.value, 10));
+        }
+
+        function openParentPasswordModal() {
+            fillParentLoginYears();
+            syncParentLoginPasswordField();
+            openModal('modal-parent-password');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function closeParentPasswordModal() {
+            closeModal('modal-parent-password');
+        }
+
+        function onParentLoginYearChange() {
+            syncParentLoginPasswordField();
+        }
+
+        // パスワードを照合し、合っていれば保護者としてログインする
+        function confirmParentPassword() {
+            const sel = document.getElementById('parent-login-year');
+            const input = document.getElementById('parent-login-password');
+            const year = sel ? parseInt(sel.value, 10) : NaN;
+            if (!year || isNaN(year) || !checkParentPassword(year, input ? input.value : '')) {
+                const err = document.getElementById('parent-login-error');
+                if (err) err.classList.remove('hidden');
+                showToast('パスワードが違います', 'warning');
+                return;
+            }
+            closeModal('modal-parent-password');
+            completeParentLogin(year);
+        }
+
+        // 保護者ログインの確定処理（選んだ年度をそのまま表示年度にする）
+        function completeParentLogin(year) {
+            loginRole = 'parent';
+            try { safeSession.setItem(LOGIN_ROLE_KEY, 'parent'); } catch (e) { /* 保存できなくてもログインは継続 */ }
+            setFiscalYear(year);
+            navHistoryStack.length = 0;
+            updateNavBackButtons();
+            applyLoginGate();
+            navigateApp('home');
+            showToast('保護者としてログインしました', 'success');
+            // 年度が決まっているので、その場でお子さま選択を案内する
+            maybeOpenParentPlayerModal();
+        }
+
+        // ---- チーム設定：保護者パスワード設定（指導者用） ----
+        function renderParentPasswordSettings() {
+            const sel = document.getElementById('settings-parent-pass-year');
+            if (!sel) return;
+            const base = currentFiscalYearDefault();
+            const years = [];
+            for (let y = base + 1; y >= base - 6; y--) years.push(y);
+            if (selectedFiscalYear && years.indexOf(selectedFiscalYear) === -1) years.unshift(selectedFiscalYear);
+            const current = parseInt(sel.value, 10);
+            const target = (!isNaN(current) && years.indexOf(current) !== -1) ? current : (selectedFiscalYear || base);
+            sel.innerHTML = years.map(y => '<option value="' + y + '">' + y + '年度</option>').join('');
+            sel.value = String(target);
+            syncSettingsParentPassField();
+        }
+
+        // 選んだ年度の現在のパスワード（設定済み or 初期）を入力欄と注記に反映する
+        function syncSettingsParentPassField() {
+            const sel = document.getElementById('settings-parent-pass-year');
+            const input = document.getElementById('settings-parent-pass-input');
+            const note = document.getElementById('settings-parent-pass-note');
+            if (!sel) return;
+            const year = parseInt(sel.value, 10);
+            if (input) input.value = getParentPassword(year);
+            if (note) {
+                const v = loadParentPasswords()[String(year)];
+                note.textContent = (typeof v === 'string' && v.trim() !== '')
+                    ? year + '年度は設定済みのパスワードが使われています。'
+                    : year + '年度は未設定のため、初期パスワード「' + defaultParentPassword(year) + '」が使われています。';
+            }
+        }
+
+        function onSettingsParentPassYearChange() {
+            syncSettingsParentPassField();
+        }
+
+        function saveParentPasswordSettings() {
+            if (loginRole !== 'coach') { showToast('パスワードの設定は指導者ログインでのみ行えます', 'warning'); return; }
+            const sel = document.getElementById('settings-parent-pass-year');
+            const input = document.getElementById('settings-parent-pass-input');
+            const year = sel ? parseInt(sel.value, 10) : NaN;
+            const value = input ? String(input.value).trim() : '';
+            if (!year || isNaN(year)) { showToast('年度を選んでください', 'warning'); return; }
+            if (!value) { showToast('パスワードを入力してください', 'warning'); return; }
+            const map = loadParentPasswords();
+            map[String(year)] = value;
+            try { safeStorage.setItem(PARENT_PASSWORDS_KEY, JSON.stringify(map)); } catch (e) { /* 保存できなくても表示は継続 */ }
+            syncSettingsParentPassField();
+            showToast(year + '年度の保護者パスワードを設定しました', 'success');
+        }
+
+        function resetParentPasswordSettings() {
+            if (loginRole !== 'coach') { showToast('パスワードの設定は指導者ログインでのみ行えます', 'warning'); return; }
+            const sel = document.getElementById('settings-parent-pass-year');
+            const year = sel ? parseInt(sel.value, 10) : NaN;
+            if (!year || isNaN(year)) { showToast('年度を選んでください', 'warning'); return; }
+            const map = loadParentPasswords();
+            delete map[String(year)];
+            try { safeStorage.setItem(PARENT_PASSWORDS_KEY, JSON.stringify(map)); } catch (e) { /* 保存できなくても表示は継続 */ }
+            syncSettingsParentPassField();
+            showToast(year + '年度の保護者パスワードを初期パスワード「' + defaultParentPassword(year) + '」に戻しました', 'success');
+        }
+
+        // 閲覧専用ロールの判定。保護者は部員と同じく「指導者専用操作は不可」の
+        // 対象に含めるため、既存のガード（削除・デモ・データ管理など）は
+        // isPlayerLogin() で保護者もまとめて弾く。
         function isPlayerLogin() {
-            return loginRole === 'player';
+            return loginRole === 'player' || loginRole === 'parent';
+        }
+
+        function isParentLogin() {
+            return loginRole === 'parent';
         }
 
         // 起動時に sessionStorage から役割を復元する
         function initLoginRole() {
             try {
                 const saved = safeSession.getItem(LOGIN_ROLE_KEY);
-                if (saved === 'coach' || saved === 'player') loginRole = saved;
+                if (saved === 'coach' || saved === 'player' || saved === 'parent') loginRole = saved;
+                if (loginRole === 'parent') {
+                    const savedPlayer = safeSession.getItem(PARENT_PLAYER_KEY);
+                    if (savedPlayer) {
+                        try {
+                            const parsed = JSON.parse(savedPlayer);
+                            if (parsed && parsed.name) { parentPlayerId = parsed.id || null; parentPlayerName = String(parsed.name); }
+                        } catch (e) { /* 壊れていたら未選択扱い */ }
+                    }
+                }
             } catch (e) { /* 復元できなければ未ログイン扱い */ }
+        }
+
+        // 保護者が選べるお子さま候補（自チーム名簿・選択中の年度の対象選手）
+        function getParentRosterPlayers() {
+            try {
+                if (!globalTeamRosters) globalTeamRosters = loadTeamRosters();
+                const roster = (globalTeamRosters && globalTeamRosters[getOwnTeamKey()]) || { players: [] };
+                return yearFilteredPlayers((roster.players || []).filter(p => p && p.name));
+            } catch (e) { return []; }
+        }
+
+        // お子さま選択モーダルを開く（保護者ログイン中のみ）
+        function openParentPlayerModal() {
+            if (!isParentLogin()) return;
+            const sel = document.getElementById('parent-player-dropdown');
+            const players = getParentRosterPlayers();
+            const emptyEl = document.getElementById('parent-player-empty');
+            const confirmBtn = document.getElementById('btn-parent-player-confirm');
+            if (sel) {
+                if (players.length === 0) {
+                    sel.innerHTML = '<option value="">（選手未登録）</option>';
+                    sel.disabled = true;
+                } else {
+                    sel.disabled = false;
+                    sel.innerHTML = players.map(p => '<option value="' + String(p.id != null ? p.id : '') + '" data-name="' + String(p.name).replace(/"/g, '&quot;') + '"' + (p.name === parentPlayerName ? ' selected' : '') + '>' + (p.number ? 'No.' + p.number + ' ' : '') + String(p.name).replace(/</g, '&lt;') + (p.grade ? '（' + String(p.grade).replace(/</g, '&lt;') + '）' : '') + '</option>').join('');
+                }
+            }
+            if (emptyEl) emptyEl.classList.toggle('hidden', players.length > 0);
+            if (confirmBtn) confirmBtn.disabled = players.length === 0;
+            openModal('modal-parent-player');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function closeParentPlayerModal() {
+            closeModal('modal-parent-player');
+        }
+
+        // お子さまを確定する。以後の成績・体力測定はこの選手＋チーム平均だけを表示する
+        function confirmParentPlayerSelection() {
+            const sel = document.getElementById('parent-player-dropdown');
+            if (!sel) return;
+            const opt = sel.options[sel.selectedIndex];
+            const name = opt ? (opt.getAttribute('data-name') || '') : '';
+            if (!name) { showToast('お子さまを選んでください', 'warning'); return; }
+            parentPlayerId = sel.value || null;
+            parentPlayerName = name;
+            try { safeSession.setItem(PARENT_PLAYER_KEY, JSON.stringify({ id: parentPlayerId, name: parentPlayerName })); } catch (e) { /* 保存できなくても表示は継続 */ }
+            closeModal('modal-parent-player');
+            updateParentPlayerUI();
+            refreshYearDependentViews();
+            showToast(parentPlayerName + 'さんの成績とチーム平均を表示します', 'success');
+        }
+
+        // 保護者ログインでお子さま未選択なら、選択モーダルを出す
+        function maybeOpenParentPlayerModal() {
+            if (isParentLogin() && !parentPlayerName) openParentPlayerModal();
+        }
+
+        // ヘッダーのお子さまボタンとホームの保護者バナーの表示を更新する
+        function updateParentPlayerUI() {
+            const parent = isParentLogin();
+            const btn = document.getElementById('btn-parent-player');
+            const label = document.getElementById('parent-player-label');
+            if (btn) {
+                btn.classList.toggle('hidden', !parent);
+                btn.classList.toggle('flex', parent);
+            }
+            if (label) label.textContent = parentPlayerName ? (parentPlayerName + 'さんを表示中') : 'お子さまを選択';
+            const banner = document.getElementById('home-parent-banner');
+            if (banner) {
+                banner.classList.toggle('hidden', !parent);
+                banner.classList.toggle('flex', parent);
+            }
+            const bannerText = document.getElementById('home-parent-banner-text');
+            if (bannerText) {
+                bannerText.textContent = parentPlayerName
+                    ? (parentPlayerName + 'さんの成績・体力測定とチーム平均だけが表示されます。他の部員の個人情報は表示されません。')
+                    : 'お子さまを選ぶと、その成績・体力測定とチーム平均だけが表示されます。他の部員の個人情報は表示されません。';
+            }
+        }
+
+        // 体力測定「総合評価」用のチーム平均点（全選手の総合平均点の平均）
+        function physicalTeamAverageScore() {
+            try {
+                const roster = (globalTeamRosters && globalTeamRosters[physicalTeamKey]) || { players: [] };
+                const avgs = [];
+                (roster.players || []).filter(p => p && p.name && isPlayerInSelectedYear(p)).forEach(p => {
+                    const avg = overallAverageOf(physOverallFromRecords(physPlayerRecordsAsc(p.name)));
+                    if (avg != null) avgs.push(avg);
+                });
+                if (avgs.length === 0) return null;
+                return avgs.reduce((a, b) => a + b, 0) / avgs.length;
+            } catch (e) { return null; }
         }
 
         // ================= 年度選択（表示対象の年度） =================
@@ -21835,6 +22959,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             setFiscalYear(y);
             closeModal('modal-year-select');
             showToast(y + '年度を表示します（1〜3年生が対象です）', 'success');
+            // 保護者は年度が決まったら続けてお子さま選択を案内する
+            setTimeout(() => { try { maybeOpenParentPlayerModal(); } catch (e) { /* 無視 */ } }, 60);
         }
 
         // 閉じる／キャンセル：まだ年度が未選択なら今年度を仮の選択にする
@@ -21842,6 +22968,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         function closeYearSelectModal() {
             if (!selectedFiscalYear) setFiscalYear(currentFiscalYearDefault());
             closeModal('modal-year-select');
+            // 保護者は年度が決まったら続けてお子さま選択を案内する
+            setTimeout(() => { try { maybeOpenParentPlayerModal(); } catch (e) { /* 無視 */ } }, 60);
         }
 
         function setFiscalYear(y) {
@@ -21855,7 +22983,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         function updateFiscalYearUI() {
             const btn = document.getElementById('btn-fiscal-year');
             const label = document.getElementById('fiscal-year-label');
-            const loggedIn = loginRole === 'coach' || loginRole === 'player';
+            const loggedIn = loginRole === 'coach' || loginRole === 'player' || loginRole === 'parent';
             if (label) label.textContent = selectedFiscalYear ? (selectedFiscalYear + '年度') : '年度を選択';
             if (btn) {
                 btn.classList.toggle('hidden', !loggedIn);
@@ -21872,7 +23000,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         }
 
         function loginAsRole(role) {
-            if (role !== 'coach' && role !== 'player') return;
+            if (role !== 'coach' && role !== 'player' && role !== 'parent') return;
+            // 保護者は年度パスワードの入力が先（照合できたら completeParentLogin で入る）
+            if (role === 'parent') { openParentPasswordModal(); return; }
             if (!checkLoginPassword(role)) {
                 showToast('パスワードが違います', 'warning');
                 return;
@@ -21883,14 +23013,20 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             updateNavBackButtons();
             applyLoginGate();
             navigateApp('home');
-            showToast(role === 'coach' ? '指導者としてログインしました' : '部員としてログインしました', 'success');
+            showToast(role === 'coach' ? '指導者としてログインしました' : (role === 'parent' ? '保護者としてログインしました' : '部員としてログインしました'), 'success');
+            // 保護者は年度が決まっていれば、その場でお子さま選択を案内する
+            // （年度が未選択のときは、年度選択の直後に maybeOpenParentPlayerModal が呼ばれる）
+            if (role === 'parent' && selectedFiscalYear) maybeOpenParentPlayerModal();
         }
 
         function logoutApp() {
             loginRole = null;
             selectedFiscalYear = null;
+            parentPlayerId = null;
+            parentPlayerName = '';
             try { safeSession.removeItem(LOGIN_ROLE_KEY); } catch (e) { /* 無視 */ }
             try { safeSession.removeItem(LOGIN_YEAR_KEY); } catch (e) { /* 無視 */ }
+            try { safeSession.removeItem(PARENT_PLAYER_KEY); } catch (e) { /* 無視 */ }
             navHistoryStack.length = 0;
             updateNavBackButtons();
             navigateApp('home');
@@ -21900,7 +23036,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         // ログイン状態に応じて、選択画面の表示・ヘッダーのバッジと
         // ログアウトボタン・指導者専用要素の表示を切り替える
         function applyLoginGate() {
-            const loggedIn = loginRole === 'coach' || loginRole === 'player';
+            const loggedIn = loginRole === 'coach' || loginRole === 'player' || loginRole === 'parent';
             const gate = document.getElementById('screen-login');
             if (gate) gate.classList.toggle('hidden', loggedIn);
             const badge = document.getElementById('login-role-badge');
@@ -21911,6 +23047,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 } else if (loginRole === 'coach') {
                     badge.className = 'inline-flex items-center text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-blue-600 text-white whitespace-nowrap';
                     badge.textContent = '指導者ログイン中';
+                } else if (loginRole === 'parent') {
+                    badge.className = 'inline-flex items-center text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-amber-600 text-white whitespace-nowrap';
+                    badge.textContent = '保護者ログイン中';
                 } else {
                     badge.className = 'inline-flex items-center text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white whitespace-nowrap';
                     badge.textContent = '部員ログイン中';
@@ -21923,9 +23062,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             }
             updateFiscalYearUI();
             applyRoleVisibility();
+            updateParentPlayerUI();
             if (typeof lucide !== 'undefined') lucide.createIcons();
             // ログイン済みで年度がまだ選ばれていなければ、年度選択ポップアップを出す
             if (loggedIn && !selectedFiscalYear) openYearSelectModal();
+            // 保護者で再読み込み等により復帰し、お子さま未選択・年度選択済みなら選択を案内する
+            else if (loggedIn && isParentLogin() && !parentPlayerName) setTimeout(() => { try { maybeOpenParentPlayerModal(); } catch (e) { /* 無視 */ } }, 60);
         }
 
         // 部員ログインでは指導者専用要素（[data-coach-only]）を隠す。
@@ -21935,6 +23077,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             const player = isPlayerLogin();
             document.querySelectorAll('[data-coach-only]').forEach(el => {
                 el.classList.toggle('hidden', player);
+            });
+            // 保護者ログインでは、他の部員の個人情報につながる要素を隠す
+            // （スコア入力・分析・他チーム情報・個人成績のExcel出力など）
+            const parent = isParentLogin();
+            document.querySelectorAll('[data-parent-hide]').forEach(el => {
+                el.classList.toggle('hidden', parent);
             });
             // 部員ログインではホームのカードが2枚になるため、グリッドを2列に詰める
             const hub = document.getElementById('home-hub');
@@ -22516,6 +23664,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             exportPlayerStatsExcel, exportTeamStatsExcel,
             renderAggregatedPlayerStats, renderAggregatedPitcherStrikeStats, renderAggregatedTeamStats, renderAggregatedTeamPitcherStats, renderAggregatedTeamPitcherDetail, renderInteractiveFieldMap,
             loginAsRole, logoutApp,
+            openParentPlayerModal, confirmParentPlayerSelection, closeParentPlayerModal,
+            openParentPasswordModal, closeParentPasswordModal, confirmParentPassword, onParentLoginYearChange,
+            onSettingsParentPassYearChange, saveParentPasswordSettings, resetParentPasswordSettings,
             openYearSelectModal, confirmYearSelection, closeYearSelectModal, toggleSettingsShowAllYears,
             openOpponentTeams, openOpponentDetail, showOpponentList, renderOpponentList, renderOpponentDetail, renderOpponentPitcherDetail, exportOpponentStatsExcel, setOwnTeamKey,
             switchPlayerStatsBranch, switchBoxscoreBranch, refreshAggregatedStats,
